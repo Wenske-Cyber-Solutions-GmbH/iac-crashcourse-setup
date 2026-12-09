@@ -1,0 +1,26 @@
+# Local OpenTofu/Terraform working files and plan artifacts
+.terraform/
+*.tfstate
+*.tfstate.*
+plan.tfplan
+plan.json
+plan.txt
+plan-report.json
+*.local.tfvars
+*.tfvars
+*.pfx
+*.pem
+*.key
+*.p12
+crash.log
+crash.*.log
+override.tf
+*_override.tf
+# Backups and OS or editor files
+*.bak
+*.backup
+*.orig
+*~
+.DS_Store
+.vscode/
+.idea/

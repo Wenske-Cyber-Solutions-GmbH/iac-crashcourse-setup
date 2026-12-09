@@ -1,0 +1,82 @@
+# Removes course accounts; GitLab deletes them later in the background.
+admin = User.admins.order(:id).first
+abort 'no admin user found' unless admin
+
+PARTICIPANTS = __PARTICIPANTS__
+$failures = 0
+
+def fail!(message)
+  $failures += 1
+  puts "FAIL #{message}"
+end
+
+# Each check passes only on the expected value.
+def removal_problems(user, email)
+  problems = []
+  problems << 'e-mail differs from the list' unless user.email.to_s.casecmp?(email)
+  problems << 'administrator' unless user.admin? == false
+  problems << 'bot account' unless user.bot? == false
+  problems << 'not an external user' unless user.external? == true
+  problems
+rescue StandardError => e
+  ["identity check failed (#{e.class})"]
+end
+
+# After a failed removal the account must not stay usable.
+def block_after_failure(user)
+  user.reload
+  return "account already #{user.state}" unless user.state.to_s == 'active'
+
+  user.block
+  user.reload
+  user.state.to_s == 'active' ? 'account could NOT be blocked' : 'account blocked'
+rescue StandardError => e
+  "account could NOT be blocked (#{e.class})"
+end
+
+PARTICIPANTS.each do |nn, _name, email|
+  username = "course-#{nn}"
+  user = nil
+  removal_started = false
+  begin
+    user = User.find_by_username(username)
+    if user.nil?
+      puts "none #{username} does not exist"
+      next
+    end
+    problems = removal_problems(user, email)
+    unless problems.empty?
+      fail!("#{username} is not a course account (#{problems.join('; ')}); not touched")
+      next
+    end
+    if Users::GhostUserMigration.exists?(user_id: user.id)
+      puts "pending #{username}: removal already scheduled"
+      next
+    end
+
+    # Don't block first: DestroyService would then do nothing.
+    removal_started = true
+    Users::DestroyService.new(admin).execute(user)
+    notes = user.errors.full_messages
+    scheduled = Users::GhostUserMigration.exists?(user_id: user.id)
+    user.reload
+    blocked = user.state.to_s != 'active'
+    members_left = Member.where(user_id: user.id).exists?
+    if scheduled && blocked && !members_left
+      # An already blocked account gets a harmless "cannot transition via block" note.
+      puts(notes.empty? ? "scheduled #{username}" : "scheduled #{username} (notes: #{notes.join('; ')})")
+    else
+      details = []
+      details << 'no removal scheduled' unless scheduled
+      details << 'still active' unless blocked
+      details << 'memberships left' if members_left
+      fail!("#{username}: #{(details + notes).join('; ')}; #{block_after_failure(user)}")
+    end
+  rescue StandardError => e
+    message = "#{username}: #{e.class}: #{e.message.lines.first&.strip}"
+    message += "; #{block_after_failure(user)}" if removal_started
+    fail!(message)
+  end
+end
+puts "failures=#{$failures}"
+exit 1 if $failures.positive?

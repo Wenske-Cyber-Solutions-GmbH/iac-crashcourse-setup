@@ -1,0 +1,10 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+*.local.tfvars
+__pycache__/
+.DS_Store
+# The capstone ships no lock file on purpose; local runs must not add one.
+extra/06-capstone/**/.terraform.lock.hcl

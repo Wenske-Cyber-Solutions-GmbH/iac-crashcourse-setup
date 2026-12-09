@@ -1,0 +1,13 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+*.local.tfvars
+__pycache__/
+participants*.csv
+*.pfx
+*.pem
+*.key
+.DS_Store
+setup/course.env

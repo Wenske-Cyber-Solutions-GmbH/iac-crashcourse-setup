@@ -1,0 +1,30 @@
+Resource actions are indicated with the following symbols:
+  ~ update in-place (current -> planned)
+
+OpenTofu will perform the following actions:
+
+  # azurerm_network_security_group.lab1 will be updated in-place
+  ~ resource "azurerm_network_security_group" "lab1" {
+        id                  = "/subscriptions/<subscription-id>/resourceGroups/rg-course-00/providers/Microsoft.Network/networkSecurityGroups/nsg-lab1-00"
+        name                = "nsg-lab1-00"
+      ~ tags                = {
+          ~ "course"      = "iac-crash-course" -> "iac-crash-course-test"
+            "managed_by"  = "opentofu"
+            "participant" = "00"
+        }
+        # (3 unchanged attributes hidden)
+    }
+
+  # azurerm_route_table.lab1 will be updated in-place
+  ~ resource "azurerm_route_table" "lab1" {
+        id                            = "/subscriptions/<subscription-id>/resourceGroups/rg-course-00/providers/Microsoft.Network/routeTables/route-lab1-00"
+        name                          = "route-lab1-00"
+      ~ tags                          = {
+          ~ "course"      = "iac-crash-course" -> "iac-crash-course-test"
+            "managed_by"  = "opentofu"
+            "participant" = "00"
+        }
+        # (5 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 2 to change, 0 to destroy.

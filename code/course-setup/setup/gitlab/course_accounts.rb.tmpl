@@ -1,0 +1,175 @@
+# Creates the course accounts with one-time passwords and project memberships.
+require 'securerandom'
+
+admin = User.admins.order(:id).first
+abort 'no admin user found' unless admin
+
+# GitLab 19 needs an organization_id, or the account is not created.
+org_id = if admin.respond_to?(:organization_id) && admin.organization_id
+           admin.organization_id
+         elsif defined?(Organizations::Organization)
+           Organizations::Organization.first&.id
+         end
+abort 'no organization found' unless org_id
+
+PARTICIPANTS = __PARTICIPANTS__
+RESET = __RESET__
+EXPIRES = __EXPIRES__
+COURSE_GROUP = __COURSE_GROUP__
+TEMPLATE_GROUP = __TEMPLATE_GROUP__
+EXPIRY = EXPIRES && Date.iso8601(EXPIRES)
+$failures = 0
+
+def new_password
+  loop do
+    candidate = SecureRandom.alphanumeric(20)
+    return candidate if candidate =~ /[a-z]/ && candidate =~ /[A-Z]/ && candidate =~ /[0-9]/
+  end
+end
+
+def fail!(message)
+  $failures += 1
+  puts "FAIL #{message}"
+end
+
+# Runs the block; any error is a counted failure. Returns true only on success.
+def step(name)
+  yield
+  true
+rescue StandardError => e
+  fail!("#{name}: #{e.class}: #{e.message.lines.first&.strip}")
+  false
+end
+
+def memberships(nn)
+  [
+    ["#{COURSE_GROUP}/labs", Gitlab::Access::REPORTER],
+    ["#{COURSE_GROUP}/azure-infra-course", Gitlab::Access::DEVELOPER],
+    ["#{COURSE_GROUP}/state-#{nn}", Gitlab::Access::MAINTAINER],
+    ["#{TEMPLATE_GROUP}/opentofu-pipeline", Gitlab::Access::REPORTER]
+  ]
+end
+
+# An existing account is reused only if it looks exactly like one we created.
+def identity_problems(user, nn, email)
+  problems = []
+  problems << 'e-mail differs from the list' unless user.email.to_s.casecmp?(email)
+  problems << "state #{user.state}, not active" unless user.state.to_s == 'active'
+  problems << 'removal pending' if Users::GhostUserMigration.exists?(user_id: user.id)
+  problems << 'administrator' unless user.admin? == false
+  problems << 'bot account' unless user.bot? == false
+  problems << 'projects_limit is not 0' unless user.projects_limit == 0
+  problems << 'can create groups' unless user.can_create_group == false
+  problems << 'not an external user' unless user.external? == true
+  problems << 'group membership or access request' if Member.where(user_id: user.id, source_type: 'Namespace').exists?
+  allowed = memberships(nn).map(&:first)
+  member_of = Project.where(id: ProjectMember.where(user_id: user.id).select(:source_id)).map(&:full_path)
+  extra = member_of - allowed
+  problems << "member of other projects: #{extra.join(',')}" unless extra.empty?
+  problems
+rescue StandardError => e
+  ["identity check failed (#{e.class})"]
+end
+
+def create_user(admin, org_id, username, name, email, password)
+  res = Users::CreateService.new(admin, username: username, name: name, email: email,
+                                        password: password, password_confirmation: password,
+                                        projects_limit: 0, can_create_group: false, external: true,
+                                        skip_confirmation: true, organization_id: org_id).execute
+  user = if res.is_a?(Hash) then res[:user]
+         elsif res.respond_to?(:payload) then res.payload[:user]
+         else res
+         end
+  raise "not created: #{user&.errors&.full_messages&.join('; ')}" unless user&.persisted?
+
+  user
+end
+
+# Passwords are collected here and printed last, also when later steps fail.
+issued = []
+PARTICIPANTS.each do |nn, name, email|
+  username = "course-#{nn}"
+  user = nil
+  ready = step("account #{username}") do
+    user = User.find_by_username(username)
+    if user.nil?
+      raise 'reset needs an existing account' if RESET
+
+      password = new_password
+      user = create_user(admin, org_id, username, name, email, password)
+      issued << [username, 'created', password]
+      # Force a password change at first sign-in; keep the account unprivileged.
+      user.update!(projects_limit: 0, can_create_group: false, external: true, password_expires_at: Time.current)
+    else
+      problems = identity_problems(user, nn, email)
+      raise "#{username} exists but is not a course account (#{problems.join('; ')}); skipped, nothing changed" unless problems.empty?
+
+      if RESET
+        password = new_password
+        user.update!(password: password, password_confirmation: password, password_expires_at: Time.current)
+        issued << [username, 'reset', password]
+      else
+        issued << [username, 'kept', nil]
+      end
+    end
+  end
+  next unless ready
+
+  memberships(nn).each do |path, level|
+    step("#{username}: #{path}") do
+      project = Project.find_by_full_path(path)
+      raise 'project not found' unless project
+
+      existing = project.project_members.find_by(user_id: user.id)
+      if existing.nil?
+        member = project.add_member(user, level, expires_at: EXPIRY)
+        unless member&.persisted? && member.access_level == level
+          raise "not added: #{member&.errors&.full_messages&.join('; ')}"
+        end
+      elsif EXPIRY && (existing.access_level != level || existing.expires_at != EXPIRY)
+        existing.update!(access_level: level, expires_at: EXPIRY)
+      elsif existing.access_level != level
+        existing.update!(access_level: level)
+      end
+    end
+  end
+end
+
+# Read back: anything other than the expected account and levels is a failure.
+with_new_password = issued.reject { |_username, _state, password| password.nil? }.map(&:first)
+puts '--- read back (no passwords)'
+PARTICIPANTS.each do |nn, _name, email|
+  username = "course-#{nn}"
+  step("#{username}: read back") do
+    user = User.find_by_username(username)
+    next fail!("#{username}: missing") unless user
+
+    problems = identity_problems(user, nn, email)
+    if with_new_password.include?(username)
+      expires = user.password_expires_at
+      problems << 'password change at next sign-in not forced' unless expires && expires <= Time.current
+    end
+    levels = memberships(nn).map do |path, level|
+      member = Project.find_by_full_path(path)&.project_members&.find_by(user_id: user.id)
+      actual = member&.access_level
+      problems << "#{path} level #{actual.inspect}, expected #{level}" unless actual == level
+      if EXPIRES
+        expiry = member&.expires_at&.to_s
+        problems << "#{path} expires #{expiry.inspect}, expected #{EXPIRES}" unless expiry == EXPIRES
+      end
+      "#{path.split('/').last}=#{actual.inspect}"
+    end
+    if problems.empty?
+      puts "#{username}: ok #{levels.join(' ')}#{EXPIRES ? " expires=#{EXPIRES}" : ''}"
+    else
+      fail!("#{username}: PROBLEMS #{problems.join('; ')}")
+    end
+  end
+end
+puts "failures=#{$failures}"
+
+# Passwords last: the run-command output keeps only its last 4 KB.
+issued.each do |username, state, password|
+  puts(password ? "#{state.upcase} #{username} one-time password: #{password}" : "KEPT #{username} password unchanged")
+end
+exit 1 if $failures.positive?

@@ -1,0 +1,6 @@
+# No global skips: exceptions are inline #checkov:skip=<ID>:<reason> comments at the resource.
+framework:
+  - terraform
+  - terraform_plan
+compact: true
+quiet: true

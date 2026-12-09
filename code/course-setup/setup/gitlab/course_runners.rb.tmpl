@@ -1,0 +1,56 @@
+# Read-only check that the runner IDs from config.toml match their roles in GitLab.
+PROJECT_PATH = __COURSE_GROUP__ + '/azure-infra-course'
+TEMPLATE_PROJECT = __TEMPLATE_GROUP__ + '/azure-infra'
+RUNNER_PROJECTS = [PROJECT_PATH, TEMPLATE_PROJECT].sort.freeze
+# [id from config.toml, description, tags, access level]
+EXPECTED = [
+  [__PLAN_ID__, 'plan', ['protected-branch-false'], 'not_protected'],
+  [__APPLY_ID__, 'apply', ['protected-branch-true'], 'ref_protected']
+].freeze
+$failures = 0
+
+def fail!(message)
+  $failures += 1
+  puts "FAIL #{message}"
+end
+
+project = Project.find_by_full_path(PROJECT_PATH)
+abort "project #{PROJECT_PATH} not found" unless project
+
+EXPECTED.each do |id, name, tags, access|
+  runner = Ci::Runner.find_by(id: id)
+  next fail!("runner #{id} (#{name} in config.toml): not found in GitLab") unless runner
+
+  # Each check passes only on the expected value.
+  problems = []
+  problems << "description #{runner.description.inspect}, expected #{name}" unless runner.description == name
+  problems << "type #{runner.runner_type}, expected project_type" unless runner.runner_type.to_s == 'project_type'
+  projects = runner.projects.map(&:full_path).sort
+  problems << "projects #{projects.inspect}, expected #{RUNNER_PROJECTS.inspect}" unless projects == RUNNER_PROJECTS
+  problems << 'not locked' unless runner.locked == true
+  problems << 'runs untagged jobs' unless runner.run_untagged == false
+  actual_tags = runner.tag_list.to_a.map(&:to_s).sort
+  problems << "tags #{actual_tags.inspect}, expected #{tags.inspect}" unless actual_tags == tags
+  problems << "access #{runner.access_level}, expected #{access}" unless runner.access_level.to_s == access
+  managers = runner.runner_managers.count
+  problems << "#{managers} runner managers, expected 1" unless managers == 1
+  puts "runner #{id} #{runner.description}: type=#{runner.runner_type} tags=#{actual_tags.join('|')} " \
+       "access=#{runner.access_level} locked=#{runner.locked} run_untagged=#{runner.run_untagged} " \
+       "managers=#{managers} paused=#{runner.active == false} projects=#{projects.join('|')}"
+  fail!("runner #{id} (#{name} in config.toml): #{problems.join('; ')}") unless problems.empty?
+end
+
+assigned = project.runners.map(&:id).sort
+expected_ids = EXPECTED.map(&:first).sort
+fail!("#{PROJECT_PATH}: project runners #{assigned.inspect}, expected #{expected_ids.inspect}") unless assigned == expected_ids
+fail!("#{PROJECT_PATH}: instance runners are on") unless project.shared_runners_enabled == false
+fail!("#{PROJECT_PATH}: group runners are on") unless project.ci_cd_settings.group_runners_enabled == false
+
+# Instance runners take jobs from every project that allows them; keep them paused.
+Ci::Runner.instance_type.order(:id).each do |runner|
+  paused = runner.active == false
+  puts "instance runner #{runner.id} #{runner.description}: paused=#{paused} tags=#{runner.tag_list.to_a.join('|')}"
+  fail!("instance runner #{runner.id} #{runner.description} is not paused") unless paused
+end
+puts "failures=#{$failures}"
+exit 1 if $failures.positive?

@@ -1,0 +1,14 @@
+# Local OpenTofu/Terraform working files and plan artifacts
+.terraform/
+*.tfstate
+*.tfstate.*
+plan.tfplan
+plan.json
+plan-report.json
+*.local.tfvars
+*.tfvars
+*.pfx
+*.pem
+*.key
+*.p12
+crash.log

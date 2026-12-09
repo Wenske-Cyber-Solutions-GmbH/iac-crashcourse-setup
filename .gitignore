@@ -1,0 +1,46 @@
+# Terraform / OpenTofu working files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+plan.cache
+plan.json
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Local-only variable files (per-environment .tfvars stay in git)
+*.local.tfvars
+
+# Azure stack: real values and saved plans stay local
+code/azure/*.tfvars
+!code/azure/example.tfvars
+code/azure/tfplan
+code/gitlab/config.toml
+code/course-setup/setup/course-setup/*.tfvars
+!code/course-setup/setup/course-setup/example.tfvars
+__pycache__/
+
+# Secrets and keys
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Setup wizard: answers, generated settings and passwords to hand over
+.setup/
+
+# Written during a run: the GitLab address of the environment and the course settings
+backend.tf
+code/course-setup/setup/course.env

@@ -1,0 +1,188 @@
+# Creates the course groups and projects with their settings; safe to rerun.
+admin = User.admins.order(:id).first
+abort 'no admin user found' unless admin
+
+PARTICIPANTS = __PARTICIPANTS__
+PROTECT_MAIN = __PROTECT_MAIN__
+COURSE_GROUP = __COURSE_GROUP__
+COURSE_INTERNAL_GROUP = __COURSE_INTERNAL_GROUP__
+TEMPLATE_PROJECT = __TEMPLATE_GROUP__ + '/azure-infra'
+# The infra code's runners: [description, tags, access level]; the component routes by these tags.
+COURSE_RUNNERS = [['plan', ['protected-branch-false'], 'not_protected'],
+                  ['apply', ['protected-branch-true'], 'ref_protected']].freeze
+PRIVATE = Gitlab::VisibilityLevel::PRIVATE
+# Namespace constant (app/models/namespace.rb at v19.6.0-ee); a NameError stops the run.
+RUNNERS_OFF = Namespace::SR_DISABLED_AND_UNOVERRIDABLE
+$failures = 0
+
+def fail!(message)
+  $failures += 1
+  puts "FAIL #{message}"
+end
+
+def step(name)
+  yield
+  puts "ok   #{name}"
+rescue StandardError => e
+  fail!("#{name}: #{e.class}: #{e.message.lines.first&.strip}")
+end
+
+org_id = if admin.respond_to?(:organization_id) && admin.organization_id
+           admin.organization_id
+         elsif defined?(Organizations::Organization)
+           Organizations::Organization.first&.id
+         end
+abort 'no organization found' unless org_id
+
+def ensure_group(admin, path, org_id)
+  group = Group.find_by_full_path(path)
+  if group
+    abort "existing group #{path} is not private" unless group.visibility_level == PRIVATE
+    abort "existing group #{path} is not a top-level group" unless group.parent_id.nil?
+  else
+    res = Groups::CreateService.new(admin, name: path, path: path, visibility_level: PRIVATE,
+                                           organization_id: org_id).execute
+    group = res.respond_to?(:payload) ? res.payload[:group] : res
+    # Otherwise projects would silently land in the admin's namespace.
+    abort "group #{path} was not created: #{group&.errors&.full_messages&.join('; ')}" unless group&.persisted?
+    puts "ok   group #{path}"
+  end
+  group.update!(request_access_enabled: false)
+  group
+end
+
+def ensure_project(admin, group, path)
+  project = Project.find_by_full_path("#{group.full_path}/#{path}")
+  unless project
+    res = Projects::CreateService.new(admin, name: path, path: path, namespace_id: group.id,
+                                             visibility_level: PRIVATE, initialize_with_readme: false).execute
+    project = res.is_a?(Project) ? res : res.payload[:project]
+    raise project&.errors&.full_messages&.join('; ').to_s unless project&.persisted?
+  end
+  raise "project is in #{project.namespace.full_path}, expected #{group.full_path}" unless project.namespace_id == group.id
+
+  project
+end
+
+# Instance runners off for the group and everything below, not overridable.
+def disable_instance_runners(group, admin)
+  res = Groups::UpdateSharedRunnersService.new(group, admin, shared_runners_setting: RUNNERS_OFF).execute
+  status = res.is_a?(Hash) ? res[:status] : nil
+  raise "service returned #{status.inspect}: #{res.is_a?(Hash) ? res[:message] : res.class}" unless status == :success
+end
+
+def apply_settings(project, admin, protect_main)
+  # Quick merges in Lab 6 must not cancel main pipelines; MR pipelines get no apply runner.
+  project.update!(visibility_level: PRIVATE,
+                  request_access_enabled: false,
+                  shared_runners_enabled: false,
+                  only_allow_merge_if_pipeline_succeeds: true,
+                  only_allow_merge_if_all_discussions_are_resolved: true,
+                  auto_cancel_pending_pipelines: 'disabled',
+                  protect_merge_request_pipelines: false)
+  raise 'project is not private' unless project.visibility_level == PRIVATE
+
+  project.ci_cd_settings.update!(group_runners_enabled: false,
+                                 keep_latest_artifact: false,
+                                 pipeline_variables_minimum_override_role: 'no_one_allowed')
+  # Exhaustive: only a project flagged in WANTED, and only with --protect-main.
+  case [PROTECT_MAIN, protect_main]
+  when [true, true] then nil
+  when [true, false], [false, true], [false, false] then return
+  else raise "unexpected protection flags #{[PROTECT_MAIN, protect_main].inspect}"
+  end
+
+  # One transaction: a failed create must not leave main without a rule.
+  ActiveRecord::Base.transaction do
+    project.protected_branches.where(name: 'main').destroy_all
+    branch = ProtectedBranches::CreateService.new(
+      project, admin,
+      name: 'main',
+      push_access_levels_attributes: [{ access_level: Gitlab::Access::NO_ACCESS }],
+      merge_access_levels_attributes: [{ access_level: Gitlab::Access::MAINTAINER }]
+    ).execute
+    raise branch.errors.full_messages.join('; ') unless branch.persisted?
+  end
+end
+
+course = ensure_group(admin, COURSE_GROUP, org_id)
+internal = ensure_group(admin, COURSE_INTERNAL_GROUP, org_id)
+[course, internal].each do |group|
+  step("group #{group.full_path} instance runners #{RUNNERS_OFF}") { disable_instance_runners(group, admin) }
+end
+
+# [group, project path, protect main]; only the Lab 6 project starts with content.
+wanted = []
+wanted << [course, 'labs', false]
+wanted << [course, 'azure-infra-course', true]
+PARTICIPANTS.each { |nn| wanted << [course, "state-#{nn}", false] }
+['course-internal', 'course-slides'].each { |path| wanted << [internal, path, false] }
+
+wanted.each do |group, path, protect_main|
+  step("project #{group.full_path}/#{path} with settings") do
+    apply_settings(ensure_project(admin, group, path), admin, protect_main)
+  end
+end
+
+# Only with --protect-main: the apply runner must never see an unprotected main.
+if PROTECT_MAIN
+  target = Project.find_by_full_path("#{course.full_path}/azure-infra-course")
+  template = Project.find_by_full_path(TEMPLATE_PROJECT)
+  COURSE_RUNNERS.each do |name, tags, access|
+    step("runner #{name} enabled for #{course.full_path}/azure-infra-course") do
+      raise "project #{TEMPLATE_PROJECT} not found" unless template && target
+
+      found = template.runners.to_a.select { |r| r.description == name && r.runner_type.to_s == 'project_type' }
+      raise "#{found.size} project runners named #{name} in #{TEMPLATE_PROJECT}, expected 1" unless found.size == 1
+
+      runner = found.first
+      actual = runner.tag_list.to_a.map(&:to_s).sort
+      raise "tags #{actual.inspect}, expected #{tags.inspect}" unless actual == tags
+      raise "access #{runner.access_level}, expected #{access}" unless runner.access_level.to_s == access
+      raise 'runs untagged jobs' unless runner.run_untagged == false
+      next if runner.projects.map(&:id).include?(target.id)
+      raise "cannot assign: #{runner.errors.full_messages.join('; ')}" unless runner.assign_to(target, admin)
+    end
+  end
+end
+
+puts '--- read back'
+[course, internal].each do |group|
+  group.reload
+  members = group.members.includes(:user).map { |m| "#{m.user&.username}=#{m.access_level}" }
+  setting = group.shared_runners_setting
+  puts "group #{group.full_path}: visibility=#{group.visibility} request_access=#{group.request_access_enabled} " \
+       "instance_runners=#{setting} members=#{members.empty? ? 'none' : members.sort.join(',')}"
+  fail!("group #{group.full_path}: instance runners #{setting}, expected #{RUNNERS_OFF}") unless setting == RUNNERS_OFF
+  # Usernames are unique regardless of case, so compare case-insensitively.
+  fail!("group #{group.full_path} has course accounts as members") if members.any? { |m| m.downcase.start_with?('course-') }
+end
+wanted.each do |group, path, protect_main|
+  project = Project.find_by_full_path("#{group.full_path}/#{path}")
+  next fail!("#{group.full_path}/#{path}: missing") unless project
+
+  s = project.ci_cd_settings
+  branches = project.protected_branches.map do |b|
+    "#{b.name}(push=#{b.push_access_levels.map(&:access_level).join('/')},merge=#{b.merge_access_levels.map(&:access_level).join('/')})"
+  end
+  fail!("#{project.full_path}: main is not protected") if PROTECT_MAIN && protect_main && project.protected_branches.where(name: 'main').empty?
+  unless project.auto_cancel_pending_pipelines == 'disabled'
+    fail!("#{project.full_path}: auto-cancel redundant pipelines is #{project.auto_cancel_pending_pipelines}, expected disabled")
+  end
+  # Fail-closed: anything but an explicit false (true, nil) is a failure.
+  mr_access = project.protect_merge_request_pipelines
+  unless mr_access == false
+    fail!("#{project.full_path}: merge request pipelines can access protected variables and runners " \
+          "(protect_merge_request_pipelines=#{mr_access.inspect}), expected false")
+  end
+  members = project.project_members.includes(:user).map { |m| "#{m.user&.username}=#{m.access_level}" }
+  puts "#{project.full_path}: visibility=#{project.visibility} request_access=#{project.request_access_enabled} " \
+       "instance_runners=#{project.shared_runners_enabled} group_runners=#{s.group_runners_enabled} " \
+       "keep_latest=#{s.keep_latest_artifact} pipeline_vars_role=#{s.pipeline_variables_minimum_override_role} " \
+       "auto_cancel=#{project.auto_cancel_pending_pipelines} mr_protected_access=#{mr_access.inspect} " \
+       "pipeline_must_succeed=#{project.only_allow_merge_if_pipeline_succeeds} " \
+       "threads_resolved=#{project.only_allow_merge_if_all_discussions_are_resolved} " \
+       "protected=#{branches.empty? ? 'none' : branches.join(',')} members=#{members.empty? ? 'none' : members.sort.join(',')}"
+end
+puts "failures=#{$failures}"
+exit 1 if $failures.positive?

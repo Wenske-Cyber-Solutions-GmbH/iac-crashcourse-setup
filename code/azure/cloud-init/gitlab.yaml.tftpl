@@ -1,0 +1,57 @@
+#cloud-config
+# GitLab EE; the root password is generated on the VM, not here.
+package_update: true
+packages:
+  - curl
+  - ca-certificates
+  - gnupg
+
+write_files:
+  # Waits for the data disk, formats it once and mounts it at /var/opt/gitlab.
+  - path: /usr/local/sbin/prepare-gitlab-disk.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      MOUNT=/var/opt/gitlab
+      DEV=""
+      # The data disk shows up under one of these paths, depending on VM size.
+      for i in $(seq 1 120); do
+        for c in /dev/disk/azure/data/by-lun/0 /dev/disk/azure/scsi1/lun0 /dev/nvme0n2; do
+          if [ -e "$c" ]; then DEV=$(readlink -f "$c"); break 2; fi
+        done
+        sleep 5
+      done
+      if [ -z "$DEV" ]; then echo "data disk LUN 0 not found" >&2; exit 1; fi
+      if ! blkid "$DEV" >/dev/null 2>&1; then mkfs.ext4 -L gitlabdata "$DEV"; fi
+      mkdir -p "$MOUNT"
+      grep -q 'LABEL=gitlabdata' /etc/fstab || echo "LABEL=gitlabdata $MOUNT ext4 defaults,nofail 0 2" >> /etc/fstab
+      mountpoint -q "$MOUNT" || mount "$MOUNT"
+      mountpoint -q "$MOUNT"
+
+  - path: /usr/local/sbin/install-gitlab.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      /usr/local/sbin/prepare-gitlab-disk.sh
+      install -d -m 0755 /etc/apt/keyrings
+      curl -fsSL https://packages.gitlab.com/gitlab/gitlab-ee/gpgkey | gpg --batch --yes --dearmor -o /etc/apt/keyrings/gitlab-ee.gpg
+      echo "deb [signed-by=/etc/apt/keyrings/gitlab-ee.gpg] https://packages.gitlab.com/gitlab/gitlab-ee/ubuntu/ noble main" > /etc/apt/sources.list.d/gitlab-ee.list
+      apt-get -o DPkg::Lock::Timeout=600 update
+      DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y gitlab-ee=${gitlab_version}
+      gitlab-ctl reconfigure
+      gitlab-rails runner "ApplicationSetting.current.update!(signup_enabled: false)"
+
+  # Read by the package install; kept if it already exists.
+  - path: /etc/gitlab/gitlab.rb
+    permissions: "0600"
+    content: |
+      external_url 'https://${fqdn}'
+      letsencrypt['enable'] = true
+      registry['enable'] = false
+      gitlab_pages['enable'] = false
+      prometheus_monitoring['enable'] = false
+
+runcmd:
+  - [/usr/local/sbin/install-gitlab.sh]

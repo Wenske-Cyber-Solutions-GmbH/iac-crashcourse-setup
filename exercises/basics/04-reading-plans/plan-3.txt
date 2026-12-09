@@ -1,0 +1,33 @@
+Resource actions are indicated with the following symbols:
+-/+ destroy and then create replacement
+
+OpenTofu will perform the following actions:
+
+  # azurerm_network_security_group.lab1 must be replaced
+-/+ resource "azurerm_network_security_group" "lab1" {
+      ~ id                  = "/subscriptions/<subscription-id>/resourceGroups/rg-course-00/providers/Microsoft.Network/networkSecurityGroups/nsg-lab1-00" -> (known after apply)
+      ~ name                = "nsg-lab1-00" -> "nsg-lab1x-00" # forces replacement
+      ~ security_rule       = [] -> (known after apply)
+        tags                = {
+            "course"      = "iac-crash-course"
+            "managed_by"  = "opentofu"
+            "participant" = "00"
+        }
+        # (2 unchanged attributes hidden)
+    }
+
+  # azurerm_route_table.lab1 must be replaced
+-/+ resource "azurerm_route_table" "lab1" {
+      ~ id                            = "/subscriptions/<subscription-id>/resourceGroups/rg-course-00/providers/Microsoft.Network/routeTables/route-lab1-00" -> (known after apply)
+      ~ name                          = "route-lab1-00" -> "route-lab1x-00" # forces replacement
+      ~ route                         = [] -> (known after apply)
+      ~ subnets                       = [] -> (known after apply)
+        tags                          = {
+            "course"      = "iac-crash-course"
+            "managed_by"  = "opentofu"
+            "participant" = "00"
+        }
+        # (3 unchanged attributes hidden)
+    }
+
+Plan: 2 to add, 0 to change, 2 to destroy.

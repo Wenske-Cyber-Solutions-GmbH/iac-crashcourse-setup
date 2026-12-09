@@ -1,0 +1,54 @@
+OpenTofu will perform the following actions:
+
+  # azurerm_network_security_group.this["app"] has moved to module.spoke["nonprod"].azurerm_network_security_group.this["app"]
+  # azurerm_network_security_group.this["data"] has moved to module.spoke["nonprod"].azurerm_network_security_group.this["data"]
+  # azurerm_subnet.this["app"] has moved to module.spoke["nonprod"].azurerm_subnet.this["app"]
+  # azurerm_subnet.this["data"] has moved to module.spoke["nonprod"].azurerm_subnet.this["data"]
+  # azurerm_subnet_network_security_group_association.this["app"] has moved to module.spoke["nonprod"].azurerm_subnet_network_security_group_association.this["app"]
+  # azurerm_subnet_network_security_group_association.this["data"] has moved to module.spoke["nonprod"].azurerm_subnet_network_security_group_association.this["data"]
+
+  # azurerm_virtual_network.this has moved to module.spoke["nonprod"].azurerm_virtual_network.this
+    resource "azurerm_virtual_network" "this" {
+        id                             = "/subscriptions/<subscription-id>/resourceGroups/rg-course-00/providers/Microsoft.Network/virtualNetworks/vnet-spoke-nonprod-00"
+        name                           = "vnet-spoke-nonprod-00"
+        tags                           = {
+            "course"      = "iac-crash-course"
+            "managed_by"  = "opentofu"
+            "participant" = "00"
+        }
+        # (8 unchanged attributes hidden)
+    }
+
+  # module.spoke["prod"].azurerm_network_security_group.this["app"] will be created
+  # module.spoke["prod"].azurerm_network_security_group.this["data"] will be created
+  # module.spoke["prod"].azurerm_subnet.this["app"] will be created
+  # module.spoke["prod"].azurerm_subnet.this["data"] will be created
+  # module.spoke["prod"].azurerm_subnet_network_security_group_association.this["app"] will be created
+  # module.spoke["prod"].azurerm_subnet_network_security_group_association.this["data"] will be created
+
+  # module.spoke["prod"].azurerm_virtual_network.this will be created
+  + resource "azurerm_virtual_network" "this" {
+      + address_space                  = [
+          + "10.31.0.0/24",
+        ]
+      + dns_servers                    = (known after apply)
+      + guid                           = (known after apply)
+      + id                             = (known after apply)
+      + location                       = "swedencentral"
+      + name                           = "vnet-spoke-prod-00"
+      + private_endpoint_vnet_policies = "Disabled"
+      + resource_group_name            = "rg-course-00"
+      + subnet                         = (known after apply)
+      + tags                           = {
+          + "course"      = "iac-crash-course"
+          + "managed_by"  = "opentofu"
+          + "participant" = "00"
+        }
+    }
+
+  # module.naming.random_string.first_letter has moved to module.spoke["nonprod"].module.naming.random_string.first_letter
+  # module.naming.random_string.main has moved to module.spoke["nonprod"].module.naming.random_string.main
+  # module.spoke["prod"].module.naming.random_string.first_letter will be created
+  # module.spoke["prod"].module.naming.random_string.main will be created
+
+Plan: 9 to add, 0 to change, 0 to destroy.

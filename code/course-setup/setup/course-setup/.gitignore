@@ -1,0 +1,14 @@
+# State is local and never committed; it can contain object IDs of participants.
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# Real values stay out of Git; only the placeholder example is tracked.
+*.tfvars
+!example.tfvars
+
+# Leftover listings contain resource IDs.
+rg-course-*.json

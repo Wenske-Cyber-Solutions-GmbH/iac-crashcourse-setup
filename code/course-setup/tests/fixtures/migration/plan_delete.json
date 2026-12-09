@@ -1,0 +1,20 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.13.10",
+  "resource_changes": [
+    {
+      "address": "azurerm_virtual_network.spoke",
+      "mode": "managed",
+      "type": "azurerm_virtual_network",
+      "name": "spoke",
+      "change": {"actions": ["delete"]}
+    },
+    {
+      "address": "azurerm_virtual_network.this",
+      "mode": "managed",
+      "type": "azurerm_virtual_network",
+      "name": "this",
+      "change": {"actions": ["create"]}
+    }
+  ]
+}

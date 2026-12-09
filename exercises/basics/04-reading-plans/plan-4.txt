@@ -1,0 +1,11 @@
+Plan: 0 to add, 0 to change, 4 to destroy.
+
+Changes to Outputs:
+  - nsg_id         = "/subscriptions/<subscription-id>/resourceGroups/rg-course-00/providers/Microsoft.Network/networkSecurityGroups/nsg-lab1-00" -> null
+  - route_table_id = "/subscriptions/<subscription-id>/resourceGroups/rg-course-00/providers/Microsoft.Network/routeTables/route-lab1-00" -> null
+
+Do you really want to destroy all resources?
+  OpenTofu will destroy all your managed infrastructure, as shown above.
+  There is no undo. Only 'yes' will be accepted to confirm.
+
+  Enter a value:

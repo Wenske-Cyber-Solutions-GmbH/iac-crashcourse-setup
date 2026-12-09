@@ -1,0 +1,27 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.13.10",
+  "resource_changes": [
+    {
+      "address": "azurerm_subnet.this[\"app\"]",
+      "mode": "managed",
+      "type": "azurerm_subnet",
+      "name": "this",
+      "change": {"actions": ["delete", "create"]}
+    },
+    {
+      "address": "azurerm_route_table.lab",
+      "mode": "managed",
+      "type": "azurerm_route_table",
+      "name": "lab",
+      "change": {"actions": ["create", "delete"]}
+    },
+    {
+      "address": "azurerm_network_security_group.this[\"data\"]",
+      "mode": "managed",
+      "type": "azurerm_network_security_group",
+      "name": "this",
+      "change": {"actions": ["no-op"]}
+    }
+  ]
+}

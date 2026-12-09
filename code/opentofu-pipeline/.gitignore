@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.terraform/
+*.tfplan
+plan.json
+plan.txt
+plan-report.json
+.venv/
+# Backups and OS or editor files
+*.bak
+*.backup
+*.orig
+*~
+.DS_Store
+.vscode/
+.idea/

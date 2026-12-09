@@ -1,0 +1,19 @@
+---
+workflow:
+  rules:
+    - when: always
+
+stages:
+  - validate
+  - plan
+  - review
+  - apply
+  - cleanup
+
+include:
+  - component: $CI_SERVER_FQDN/iac-template/opentofu-pipeline/validate-plan-apply@v1.0.0
+    inputs:
+      tf_root: 'terraform-00'
+      tf_implementation: tofu
+      tf_version: "1.13.10"
+      use_terragrunt: false

@@ -1,0 +1,6 @@
+# Checkov settings for all folders; exceptions go next to the resource as #checkov:skip=<ID>:<reason>.
+framework:
+  - terraform
+  - terraform_plan
+compact: true
+quiet: true

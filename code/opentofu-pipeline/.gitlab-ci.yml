@@ -1,0 +1,17 @@
+# Tests of the component, on the ci runner without any cloud identity.
+stages:
+  - test
+
+test:
+  stage: test
+  inherit:
+    default: false
+  image: python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+  tags: [ci-lint]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+  script:
+    - pip install --no-cache-dir PyYAML==6.0.4
+    - python -m unittest discover -s tests -v

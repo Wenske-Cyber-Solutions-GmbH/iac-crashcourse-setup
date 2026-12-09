@@ -1,0 +1,68 @@
+Resource actions are indicated with the following symbols:
+  + create
+
+OpenTofu will perform the following actions:
+
+  # azurerm_network_security_group.lab1 will be created
+  + resource "azurerm_network_security_group" "lab1" {
+      + id                  = (known after apply)
+      + location            = "swedencentral"
+      + name                = "nsg-lab1-00"
+      + resource_group_name = "rg-course-00"
+      + security_rule       = (known after apply)
+      + tags                = {
+          + "course"      = "iac-crash-course"
+          + "managed_by"  = "opentofu"
+          + "participant" = "00"
+        }
+    }
+
+  # azurerm_route_table.lab1 will be created
+  + resource "azurerm_route_table" "lab1" {
+      + bgp_route_propagation_enabled = true
+      + id                            = (known after apply)
+      + location                      = "swedencentral"
+      + name                          = "route-lab1-00"
+      + resource_group_name           = "rg-course-00"
+      + route                         = (known after apply)
+      + subnets                       = (known after apply)
+      + tags                          = {
+          + "course"      = "iac-crash-course"
+          + "managed_by"  = "opentofu"
+          + "participant" = "00"
+        }
+    }
+
+  # module.naming.random_string.first_letter will be created
+  + resource "random_string" "first_letter" {
+      + id          = (known after apply)
+      + length      = 1
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = false
+      + numeric     = false
+      + result      = (known after apply)
+      + special     = false
+      + upper       = false
+    }
+
+  # module.naming.random_string.main will be created
+  + resource "random_string" "main" {
+      + id          = (known after apply)
+      + length      = 60
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (known after apply)
+      + special     = false
+      + upper       = false
+    }
+
+Plan: 4 to add, 0 to change, 0 to destroy.

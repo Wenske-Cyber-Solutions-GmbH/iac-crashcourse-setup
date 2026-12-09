@@ -1,0 +1,15 @@
+# Copy to config.toml and keep it out of Git. Empty values come from az and the code/azure outputs.
+group = "iac-template"
+runner_identity = "managed"  # or "certificate": service principals with a client.pfx on each runner VM
+gitlab_url = ""
+tenant_id = ""
+subscription_id = ""
+resource_group = ""  # where the pipeline deploys
+runner_resource_group = ""
+commit_author_name = ""   # empty: name of the token owner
+commit_author_email = ""  # empty: public email of the token owner, else its commit email
+
+[runner_vms]  # ci runs on the plan VM unless set
+plan = ""
+apply = ""
+ci = ""

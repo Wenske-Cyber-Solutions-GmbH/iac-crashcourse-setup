@@ -1,0 +1,115 @@
+# Lab 6 load test, run with gitlab-rails runner; modes: open, report, cleanup.
+PROJECT_PATH = __COURSE_GROUP__ + '/azure-infra-course'
+PARTICIPANTS = __PARTICIPANTS__
+MODE = __MODE__
+# The run-command output keeps only its last 4 KB; the JSON line must fit.
+MAX_JSON_BYTES = 3500
+$failures = 0
+
+def fail!(message)
+  $failures += 1
+  puts "FAIL #{message}"
+end
+
+def step(name)
+  yield
+  puts "ok   #{name}"
+rescue StandardError => e
+  fail!("#{name}: #{e.class}: #{e.message.lines.first.to_s.strip}")
+end
+
+def branch_for(nn)
+  # Exactly load/<two digits>: nothing else (never main) is ever touched.
+  raise "invalid participant number #{nn.inspect}" unless nn =~ /\A[0-9]{2}\z/
+
+  "load/#{nn}"
+end
+
+def open_branches(project, admin)
+  stamp = Time.now.utc.strftime('%Y-%m-%dT%H:%M:%SZ')
+  PARTICIPANTS.each do |nn|
+    branch = branch_for(nn)
+    step("open #{branch}") do
+      raise 'branch already exists (run cleanup first)' if project.repository.branch_exists?(branch)
+
+      path = "terraform-#{nn}/main.tf"
+      blob = project.repository.blob_at('main', path)
+      raise "#{path} not found on main" unless blob
+
+      content = blob.data.to_s
+      content += "\n" unless content.end_with?("\n")
+      content += "# load test #{stamp}\n"
+      result = project.repository.commit_files(
+        admin,
+        branch_name: branch,
+        message: "chore: load test #{nn}",
+        actions: [{ action: :update, file_path: path, content: content }],
+        start_branch_name: 'main',
+        start_project: project
+      )
+      raise 'commit was not created' unless result
+
+      mr = MergeRequests::CreateService.new(
+        project: project, current_user: admin,
+        params: {
+          title: "Load test #{nn} (do not merge)",
+          description: 'Runner load test. Closed and deleted by the cleanup run; never merge.',
+          source_branch: branch, target_branch: 'main', force_remove_source_branch: false
+        }
+      ).execute
+      raise "merge request not created: #{mr.errors.full_messages.join('; ')}" unless mr.persisted?
+    end
+  end
+end
+
+def report_pipelines(project)
+  # MR pipelines run on refs/merge-requests/<iid>/head, so look them up via the MR.
+  rows = []
+  PARTICIPANTS.each do |nn|
+    mr = project.merge_requests.where(source_branch: branch_for(nn), target_branch: 'main').order(:id).last
+    next fail!("#{nn}: no load-test merge request") unless mr
+
+    p = mr.all_pipelines.where('ci_pipelines.created_at >= ?', mr.created_at).order(:id).last
+    next fail!("#{nn}: merge request !#{mr.iid} has no pipeline") unless p
+
+    finished = p.finished_at
+    # A pipeline that waits for a manual job is done as far as the runners go.
+    finished ||= p.updated_at if p.status == 'manual'
+    rows << { nn: nn, id: p.id, status: p.status, created_at: p.created_at.to_i,
+              started_at: p.started_at&.to_i, finished_at: finished&.to_i }
+  end
+  json = JSON.generate(rows)
+  fail!("JSON is #{json.bytesize} bytes, over #{MAX_JSON_BYTES}: report fewer participants per run") if json.bytesize > MAX_JSON_BYTES
+  puts "pipelines=#{rows.size} of #{PARTICIPANTS.size}"
+  puts json
+end
+
+def cleanup(project, admin)
+  PARTICIPANTS.each do |nn|
+    branch = branch_for(nn)
+    step("cleanup #{branch}") do
+      project.merge_requests.opened.where(source_branch: branch, target_branch: 'main').each do |mr|
+        MergeRequests::CloseService.new(project: project, current_user: admin).execute(mr)
+        raise "merge request !#{mr.iid} still open" unless mr.reload.closed?
+      end
+      if project.repository.branch_exists?(branch)
+        res = Branches::DeleteService.new(project, admin).execute(branch)
+        raise "branch not deleted: #{res.message}" unless res.success?
+      end
+    end
+  end
+end
+
+admin = User.find_by(username: 'root')
+abort 'no root user found' unless admin
+project = Project.find_by_full_path(PROJECT_PATH)
+abort "project #{PROJECT_PATH} not found" unless project
+
+case MODE
+when 'open' then open_branches(project, admin)
+when 'report' then report_pipelines(project)
+when 'cleanup' then cleanup(project, admin)
+else abort "unknown mode #{MODE.inspect}"
+end
+puts "failures=#{$failures}" unless MODE == 'report'
+exit 1 if $failures.positive?
