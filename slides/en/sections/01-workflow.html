@@ -1,0 +1,199 @@
+<!--
+  Exercise 1 "Run the workflow without Azure": no Azure, no sign-in. The
+  exercise folder is basics/01-workflow in the course-labs repo. The
+  commands run in its subfolder start/, the finished code is in solution/.
+  The step numbers on the slides are the numbers in the README of the
+  folder. The output lines follow that README (OpenTofu 1.13.10, run on
+  2026-12-03). Resource IDs are not shown.
+  Slide text and speaker notes in English.
+-->
+<section class="wcs-dark">
+  <h1>Exercise 1: Run the workflow without Azure.</h1>
+  <ol class="journey">
+    <li class="now"><div class="title">Exercise 1</div><div class="text">Run the workflow without Azure</div><span class="status accent">Now</span></li>
+    <li><div class="title">Exercise 2</div><div class="text">Create first resources in Azure</div></li>
+    <li><div class="title">Exercise 3</div><div class="text">Add a subnet with for_each</div></li>
+    <li><div class="title">Exercise 4</div><div class="text">Read real plans</div></li>
+    <li><div class="title">Exercise 5</div><div class="text">Use one module twice</div></li>
+    <li><div class="title">GitLab demo</div><div class="text">Change code through a merge request</div></li>
+  </ol>
+  <aside class="notes">
+    The first exercise starts after about 65 minutes of theory: what
+    Terraform is and why code, OpenTofu as its fork, what OpenTofu does,
+    the parts of a resource block, the picture for the whole
+    day, four terms, six commands and the symbols in a plan. Provider, data
+    source and variable follow in the next block, right before the first
+    exercise in Azure. The row at the bottom is the map of the day. Each exercise has
+    its own folder and does not depend on the one before. Every block
+    starts with this map.
+  </aside>
+</section>
+
+<section>
+  <h1>Each exercise folder holds the same files.</h1>
+  <div class="rows cols-2">
+    <div class="row">
+      <div class="title"><code>main.tf</code></div>
+      <div class="text">The code: resources, data sources, outputs.</div>
+      <div class="snip"><code>resource "terraform_data" "greeting" {</code></div>
+    </div>
+    <div class="row">
+      <div class="title"><code>variables.tf</code></div>
+      <div class="text">Declares the inputs, each with a type and a check.</div>
+      <div class="snip"><code>variable "participant" {</code></div>
+    </div>
+    <div class="row">
+      <div class="title"><code>participant.auto.tfvars</code></div>
+      <div class="text">The values of the inputs. OpenTofu reads it by itself.</div>
+      <div class="snip"><code>participant = "07"</code></div>
+    </div>
+    <div class="row">
+      <div class="title"><code>outputs.tf</code></div>
+      <div class="text">Values shown after apply.</div>
+      <div class="snip"><code>output "vnet_name" {</code></div>
+    </div>
+    <div class="row">
+      <div class="title"><code>.terraform/</code> and <code>.terraform.lock.hcl</code></div>
+      <div class="text">Written by <code>tofu init</code>: downloads, versions.</div>
+    </div>
+    <div class="row">
+      <div class="title"><code>terraform.tfstate</code></div>
+      <div class="text">Written by <code>tofu apply</code>: the state, as JSON.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    How the exercises work. Every exercise has its own folder under basics
+    and does not build on the one before. Whoever is stuck goes on with
+    the next folder. Each folder has a subfolder start with the code to
+    work on and a subfolder solution with the finished version. All
+    commands run in start. Exercise 4 has no code: its folder holds the
+    five plans as text files and the answers in solution. Each folder has a
+    README in German with the numbered steps and the expected lines. The
+    slides use the same step numbers. The code is complete except one or
+    two gaps, and the slide of the exercise names the folder, the file,
+    what to type, the command and the expected line.
+    The files, in the order they come up. main.tf holds the code. OpenTofu
+    reads every .tf file in the folder together, so the split into files is
+    only for people. variables.tf declares the inputs: name, type and a
+    rule that checks the value. participant.auto.tfvars holds the values:
+    the subscription ID, the resource group and the participant number from
+    the invitation. OpenTofu reads every file with the ending .auto.tfvars
+    by itself, and the commands need no extra option. An output is a value
+    that OpenTofu prints after apply. In Exercise 1 the output block is in
+    main.tf, in the module of Exercise 5 the outputs are in outputs.tf, and
+    a module returns its values through them. The next two only appear
+    after commands: tofu init writes the folder .terraform with the
+    downloaded provider and modules, and the lock file .terraform.lock.hcl
+    with the exact provider version. The lock file belongs in Git, the
+    folder .terraform does not. tofu apply writes terraform.tfstate, the
+    state as JSON. It may contain secrets and does not belong in Git; in
+    the pipeline it lives in GitLab. Requirements are OpenTofu and, from
+    Exercise 2 on, the Azure CLI. The merge request in GitLab at the end of
+    the day is a trainer demo, so nobody needs a GitLab account.
+  </aside>
+</section>
+
+<section data-exercise="1">
+  <h1>Exercise 1 runs all six commands in basics/01-workflow.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Folder</div>
+        <div class="text"><code>basics/01-workflow/start</code></div>
+      </div>
+      <div class="row">
+        <div class="title">File</div>
+        <div class="text"><code>main.tf</code> is complete. Steps 8 and 10 change it.</div>
+      </div>
+      <div class="row">
+        <div class="title">Requirements</div>
+        <div class="text">OpenTofu only. No sign-in, no Azure.</div>
+      </div>
+    </div>
+    <div>
+<pre><code>resource "terraform_data" "greeting" {
+  input            = "Hello from exercise 1"
+  triggers_replace = ["version-1"]
+}
+
+output "greeting" {
+  value = terraform_data.greeting.output
+}</code></pre>
+    </div>
+  </div>
+  <aside class="notes">
+    The code on the slide leaves out the terraform block at the top of
+    main.tf.
+    Exercise 1 takes about 15 minutes. Everyone works alone, in the folder
+    basics/01-workflow/start. The file main.tf is complete. It holds one resource
+    of the type terraform_data. OpenTofu has this type built in: there is no
+    provider to download and no sign-in to Azure. The resource exists only
+    in the state, the file terraform.tfstate in the folder. input is a
+    value that OpenTofu stores. triggers_replace is a value that forces a
+    new resource when it changes. The output block shows the stored value
+    after apply. The point of the exercise is the order of the commands and
+    the three plan symbols: create, update and replace.
+  </aside>
+</section>
+
+<section>
+  <h1>The first steps create the resource.</h1>
+  <div class="steps">
+    <div class="head">Step</div><div class="head">In <code>basics/01-workflow/start</code></div><div class="head">Result</div>
+    <div class="n">2–4</div>
+    <div class="do"><code>tofu init</code>, then <code>tofu fmt</code> and <code>tofu validate</code></div>
+    <div class="see"><code>OpenTofu has been successfully initialized!</code><code>Success! The configuration is valid.</code><span class="also">fmt prints nothing: the code is already aligned.</span></div>
+    <div class="n">5</div>
+    <div class="do"><code>tofu plan</code></div>
+    <div class="see"><code>+ create</code><code>terraform_data.greeting will be created</code><code>Plan: 1 to add, 0 to change, 0 to destroy.</code></div>
+    <div class="n">6–7</div>
+    <div class="do"><code>tofu apply</code>, check the plan, confirm with <code>yes</code></div>
+    <div class="see"><code>Apply complete! Resources: 1 added, 0 changed, 0 destroyed.</code><code>greeting = "Hello from exercise 1"</code><span class="also">The text is in the new file terraform.tfstate.</span></div>
+  </div>
+  <aside class="notes">
+    The numbers are the steps in the README. Step 1 is the change into the
+    folder, named in the table head. Step 2 prepares the folder. Here init
+    downloads nothing, because terraform_data is built into OpenTofu. It
+    also creates no .terraform folder. We keep the step anyway, because
+    init is the first command in every real project. Steps 3 and 4 follow
+    right after: fmt prints nothing, because the code is aligned, and
+    validate confirms the code is valid. Step 5 shows the plan: one
+    resource with the symbol plus, and the line 1 to add. Nothing has
+    happened yet. Step 6 shows the same plan again and waits. Only the word
+    yes starts the apply. After the apply there is a new file
+    terraform.tfstate in the folder, and OpenTofu prints the output
+    greeting. In step 7 everyone opens terraform.tfstate and finds the text
+    of the greeting in it.
+    The lines follow the README, run on 3 December with OpenTofu 1.13.10.
+  </aside>
+</section>
+
+<section>
+  <h1>Then it is changed, replaced and deleted.</h1>
+  <div class="steps">
+    <div class="head">Step</div><div class="head">In <code>basics/01-workflow/start</code></div><div class="head">Result</div>
+    <div class="n">8–9</div>
+    <div class="do">In <code>main.tf</code>, change <code>"Hello from exercise 1"</code> to <code>"Hello again"</code>. Then <code>tofu plan</code></div>
+    <div class="see"><code>terraform_data.greeting will be updated in-place</code><code>~ input = "Hello from exercise 1" -> "Hello again"</code><code>Plan: 0 to add, 1 to change, 0 to destroy.</code></div>
+    <div class="n">10–11</div>
+    <div class="do">Change <code>"version-1"</code> to <code>"version-2"</code>. Then <code>tofu plan</code></div>
+    <div class="see"><code>-/+ destroy and then create replacement</code><code>terraform_data.greeting must be replaced</code><code>Plan: 1 to add, 0 to change, 1 to destroy.</code><span class="also">The text from step 8 shows up too. A plan compares code and state.</span></div>
+    <div class="n">12</div>
+    <div class="do"><code>tofu destroy</code>, confirm with <code>yes</code></div>
+    <div class="see"><code>Destroy complete! Resources: 1 destroyed.</code></div>
+  </div>
+  <aside class="notes">
+    Steps 8 and 9 change only the stored text. The resource stays and is
+    changed: the symbol tilde, update in-place. The plan shows the old and
+    the new text side by side. Steps 10 and 11 change the value in
+    triggers_replace. That value forces a new resource: the old one is
+    deleted and a new one is created, the symbol minus slash plus. The plan
+    in step 11 also shows the changed text next to triggers_replace,
+    because step 9 was only planned and never applied. A plan always
+    compares the code with the state, not with the previous plan. Step 12
+    deletes everything this code manages. Here that is one resource in the
+    state, nothing in Azure. Ask the group which of the three plans they
+    would approve without asking anyone.
+    The lines follow the README, run on 3 December with OpenTofu 1.13.10.
+  </aside>
+</section>

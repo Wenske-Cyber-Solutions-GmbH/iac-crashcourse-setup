@@ -1,0 +1,684 @@
+/*
+ * WCS theme for reveal.js (5.x). Canvas 1920x1080.
+ *
+ * Source: wcs-visual-identity kit (tokens/colors.css, typography.css,
+ * spacing.css, ui_kits/slides), Stand Oktober 2026. Differences on purpose:
+ *   - Inter is self-hosted (fonts/inter/); the kit's fonts.css uses the
+ *     Google Fonts CDN and is NOT used here.
+ *   - The wordmark runs in Regular (400), not Medium: the deck rule is
+ *     "Inter Regular only".
+ * Rules: Inter Regular only, no uppercase, no italics, blue is the only
+ * accent, gradients only on the cover, no radii except circles, no shadows,
+ * no cards (structure = 1px rules and whitespace), grid 1x = 48px at 1080px.
+ * Grid at 1920x1080: side margin 128px, header at 96px, footer 56px from
+ * the bottom.
+ */
+
+/* ---- Fonts (self-hosted, latin + latin-ext, Regular only) ---------------- */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/inter/inter-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/inter/inter-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---- Tokens: Bright world (default) ------------------------------------- */
+:root {
+  --wcs-gradient-dark: linear-gradient(180deg, #000000 0%, #030A16 12%, #06162E 26%, #0A2549 40%, #0E3566 54%, #13467F 68%, #1A5596 82%, #2463AA 100%);
+  --wcs-gradient-sphere: linear-gradient(180deg, #010102 0%, #0A1E37 22%, #184F8D 50%, #2B6DB7 72%, #80B4EB 100%);
+
+  --bg: #FDFDFD;
+  --fg: #1B1B1B;
+  --fg-muted: #808080;
+  --accent: #3D7BC2;
+  --accent-muted: #A2C9F5;
+  --divider: #BDBDBD;
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --margin-x: 128px;
+  --top-header: 96px;
+  --bottom-footer: 56px;
+}
+
+/* ---- Dark world --------------------------------------------------------- */
+.wcs-dark {
+  --bg: #000000;
+  --fg: #FFFFFF;
+  --fg-muted: #A6A6A6;
+  --accent: #1170DC;
+  --accent-muted: #0E509C;
+  --divider: #3E3E3E;
+}
+
+/* ---- Cover: gradient surface, white only -------------------------------- */
+.wcs-cover {
+  --bg: #000000;
+  --fg: #FFFFFF;
+  --fg-muted: #D6E4F5;
+  --accent: #FFFFFF;
+  --accent-muted: #D6E4F5;
+  --divider: #D6E4F5;
+}
+
+/* ---- reveal.js base overrides ------------------------------------------- */
+/* Print page = one slide (1920x1080 CSS px, no margins). */
+@page {
+  size: 1920px 1080px;
+  margin: 0;
+}
+
+/* Keep backgrounds (gradient, Dark) when printing to PDF. */
+html,
+body,
+.reveal,
+.reveal * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.reveal-viewport {
+  background: #FDFDFD;
+  color: #1B1B1B;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-feature-settings: "cv11", "ss01";
+}
+.reveal {
+  font-family: var(--font-sans);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.reveal .slides {
+  text-align: left;
+}
+.reveal .slides section {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 220px var(--margin-x) 160px;
+  color: var(--fg);
+  text-align: left;
+}
+.reveal .slides section.stack {
+  padding: 0;
+}
+/* PDF export (?print-pdf): reveal.js's print stylesheet sets
+   "padding: 0 !important" on every section (html.reveal-print). Without the
+   rules below every printed slide starts at the top-left corner, under the
+   header mark. They restore the screen padding, including the figure-slide
+   variant further down. */
+html.reveal-print .reveal .slides section {
+  padding: 220px var(--margin-x) 160px !important;
+}
+html.reveal-print .reveal .slides section.figure-slide {
+  padding-top: 176px !important;
+}
+html.reveal-print .reveal .slides section.stack {
+  padding: 0 !important;
+}
+.reveal .slide-background {
+  background-color: var(--bg);
+}
+.reveal .slide-background.wcs-cover {
+  background: var(--wcs-gradient-dark);
+}
+
+/* Reveal's own UI chrome is switched off in index.html (controls, progress);
+   remove anything that would draw a shadow or a radius. */
+.reveal img,
+.reveal video,
+.reveal pre {
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* ---- Typography --------------------------------------------------------- */
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4,
+.reveal h5,
+.reveal h6 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.07;
+  letter-spacing: -0.035em;
+  text-transform: none;
+  text-shadow: none;
+  color: var(--fg);
+  text-wrap: pretty;
+}
+.reveal h1 { font-size: 88px; }
+.reveal h2 { font-size: 72px; }
+.reveal h3 { font-size: 44px; letter-spacing: -0.025em; }
+.reveal h4 { font-size: 36px; letter-spacing: -0.025em; }
+
+/* Accent words in a headline. */
+.reveal .accent { color: var(--accent); }
+
+.reveal p,
+.reveal li,
+.reveal td,
+.reveal th {
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.reveal p { margin: 0 0 24px; }
+.reveal b,
+.reveal strong,
+.reveal th {
+  font-weight: 400;
+}
+.reveal em,
+.reveal i,
+.reveal cite {
+  font-style: normal;
+}
+.reveal a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.reveal ul,
+.reveal ol {
+  display: block;
+  margin: 0;
+  padding-left: 1.2em;
+}
+.reveal li { margin-bottom: 12px; }
+.reveal .caption {
+  font-size: 26px;
+  color: var(--fg-muted);
+}
+
+/* Headline to content: 1.5x = 64px (scaled 80px at 1920 per kit slides). */
+.reveal section > h1 + *,
+.reveal section > h2 + * {
+  margin-top: 80px;
+}
+
+/* ---- Rows: structure by 1px rules and whitespace ------------------------ */
+.reveal .rows {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.reveal .rows.cols-2 { grid-template-columns: 1fr 1fr; column-gap: 128px; }
+.reveal .rows.cols-3 { grid-template-columns: 1fr 1fr 1fr; column-gap: 96px; }
+.reveal .row {
+  border-top: 1px solid var(--divider);
+  padding: 22px 0 28px;
+}
+.reveal .row .title {
+  font-size: 40px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+}
+.reveal .row .text {
+  font-size: 30px;
+  line-height: 1.35;
+  margin-top: 6px;
+  color: var(--fg-muted);
+}
+.reveal .wcs-dark .row .text {
+  /* muted grey on Dark is reserved for headline sizes; body stays white */
+  color: var(--fg);
+}
+
+/* ---- Status: dot plus word, never colour alone -------------------------- */
+.reveal .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 30px;
+}
+.reveal .status::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+.reveal .status.accent::before { background: var(--accent); }
+
+/* ---- Course map: where the example stands, on every block opener -------- */
+/* Exercises in one row, each under a 1px rule. Finished ones carry the word
+   "Done", the current one "Now" and an accent rule: never colour alone. */
+.reveal .journey {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  column-gap: 32px;
+  list-style: none;
+  margin: 64px 0 0;
+  padding: 0;
+}
+.reveal .journey li {
+  margin: 0;
+  border-top: 1px solid var(--divider);
+  padding: 18px 0 0;
+}
+.reveal .journey li.done { border-top-color: var(--accent-muted); }
+.reveal .journey li.now { border-top-color: var(--accent); }
+.reveal .journey .title {
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.reveal .journey .text {
+  font-size: 24px;
+  line-height: 1.3;
+  margin-top: 6px;
+  color: var(--fg);
+}
+.reveal .journey .status {
+  display: flex;
+  margin-top: 12px;
+  font-size: 24px;
+}
+
+/* ---- Code: no card, framed by two rules --------------------------------- */
+.reveal code,
+.reveal pre {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-style: normal;
+}
+.reveal pre {
+  width: 100%;
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  background: none;
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+  padding: 24px 0;
+}
+.reveal pre code {
+  max-height: none;
+  padding: 0;
+  background: none;
+  color: var(--fg);
+  letter-spacing: 0;
+}
+.reveal :not(pre) > code {
+  font-size: 0.85em;
+  color: var(--accent);
+}
+/* Dark accent #1170DC on #000000 is 4.4:1, below WCAG AA (4.5:1) for small
+   text, so inline code on Dark slides takes the text colour. */
+.reveal .wcs-dark :not(pre) > code {
+  color: var(--fg);
+}
+
+/* ---- Figures: inline SVG from figures/ and screenshots from img/ --------- */
+/* Scaled down to fit below a one-line headline, never cropped or distorted.
+   No frame: reveal.js's own print rule would add a border and a background.
+   The figures (figures/NAME.svg, drawn by figures/draw.py) arrive as inline
+   <svg>: the loader in index.html and build.py replace the <img> tag, so the
+   text in them uses the deck's Inter. */
+.reveal .figure {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+/* 1x grid (48px) below the headline instead of 80px: leaves 600px for the
+   picture and keeps 40px clear of the footer. */
+.reveal section > h1 + .figure {
+  margin-top: 48px;
+}
+.reveal .figure img,
+.reveal .figure svg {
+  display: block;
+  max-width: 100%;
+  max-height: 600px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  background: none;
+  object-fit: contain;
+}
+/* Figure slide (<section class="figure-slide">): for the figures.
+   A 44px headline and less space above it give the picture up to 712px of
+   height; a diagram of about 2.2:1 then uses about 1570 of the 1664px
+   content width. Header mark (96 to 136px) and footer (from about 1002px)
+   stay in place: 176px padding + 47px headline + 32px gap + 712px = 967px. */
+.reveal .slides section.figure-slide {
+  padding-top: 176px;
+}
+.reveal section.figure-slide > h1 {
+  font-size: 44px;
+  letter-spacing: -0.025em;
+}
+.reveal section.figure-slide > h1 + .figure {
+  margin-top: 32px;
+}
+.reveal section.figure-slide .figure img,
+.reveal section.figure-slide .figure svg {
+  max-height: 712px;
+}
+
+/* ---- Chrome: header mark and footer (added by the loader) --------------- */
+.reveal .wcs-head {
+  position: absolute;
+  left: var(--margin-x);
+  top: var(--top-header);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.reveal .wcs-head .sphere {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--wcs-gradient-sphere);
+}
+/* On gradient surfaces only the white wordmark, never the sphere. */
+.reveal .wcs-cover .wcs-head .sphere { display: none; }
+
+.reveal .wcs-foot {
+  position: absolute;
+  left: var(--margin-x);
+  right: var(--margin-x);
+  bottom: var(--bottom-footer);
+  display: flex;
+  justify-content: space-between;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--fg-muted);
+}
+/* Small text on Dark is white, not grey. */
+.reveal .wcs-dark .wcs-foot { color: var(--fg); }
+.reveal .wcs-cover .wcs-foot { display: none; }
+
+/* ---- Cover --------------------------------------------------------------- */
+.reveal .wcs-cover .cover-text {
+  position: absolute;
+  left: var(--margin-x);
+  right: var(--margin-x);
+  bottom: 200px;
+}
+.reveal .wcs-cover h1 {
+  max-width: 1400px;
+  font-size: 128px;
+}
+.reveal .wcs-cover .meta {
+  margin: 48px 0 0;
+  font-size: 36px;
+}
+
+/* ---- Speaker notes stay out of the slide -------------------------------- */
+.reveal aside.notes { display: none; }
+
+/* ======================================================================
+   Exercise and demo slides: steps, screenshots, code beside text.
+   ====================================================================== */
+
+/* ---- Steps: number | action | result ------------------------------------ */
+.reveal .steps {
+  display: grid;
+  grid-template-columns: 84px 0.8fr 1.2fr;
+  column-gap: 48px;
+}
+.reveal .steps > div {
+  border-top: 1px solid var(--divider);
+  padding: 20px 0 24px;
+  font-size: 30px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.reveal .steps > .head {
+  border-top: none;
+  padding: 0 0 12px;
+  font-size: 24px;
+  color: var(--fg-muted);
+}
+.reveal .steps > .n {
+  color: var(--accent);
+}
+/* Expected output: monospaced in the text colour, one line per output line. */
+.reveal .steps > .see > code {
+  display: block;
+  font-size: 24px;
+  color: var(--fg);
+}
+.reveal .steps > .see > code + code {
+  margin-top: 6px;
+}
+/* A short sentence below the output lines, in the text font. */
+.reveal .steps > .see > .also {
+  display: block;
+  margin-top: 10px;
+  font-size: 26px;
+  color: var(--fg-muted);
+}
+.reveal .steps > .do code {
+  font-size: 26px;
+  white-space: nowrap;
+}
+
+/* ---- Plan excerpts (Exercise 4 and the demos): smaller code ------------- */
+.reveal pre.plan {
+  font-size: 22px;
+  line-height: 1.4;
+  padding: 16px 0;
+}
+/* Exercise 4: one plan per slide under a one-line headline, more room. */
+.reveal pre.plan.read {
+  font-size: 24px;
+}
+
+/* ---- Screenshot from the test GitLab: scaled, no frame ------------------ */
+/* No margin-top here: the gap below the headline comes from the theme. */
+.reveal .shot {
+  margin-right: 0;
+  margin-bottom: 0;
+  margin-left: 0;
+}
+.reveal .shot img {
+  display: block;
+  max-width: 100%;
+  max-height: 520px;
+  margin: 0;
+  border: 0;
+}
+/* At its own pixel size (cropped retina screenshots, text about 22px),
+   scaled down only to fit the width. */
+.reveal .shot.strip img {
+  max-height: none;
+}
+/* Screenshot on the left at its own size, the rest of the width for text. */
+.reveal .rows.cols-2.shot-left {
+  grid-template-columns: auto 1fr;
+  column-gap: 96px;
+}
+.reveal .shot + .shot,
+.reveal .shot + .caption,
+.reveal .caption + .shot {
+  margin-top: 24px;
+}
+.reveal .shot + .rows {
+  margin-top: 48px;
+}
+
+/* ---- Plain text in the expected-output column ---------------------------- */
+.reveal .steps > .see > .say {
+  display: block;
+  font-size: 30px;
+  color: var(--fg);
+}
+
+/* ---- Marked gap: a screenshot that is not saved yet --------------------- */
+.reveal .gap {
+  border-top: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+  padding: 32px 0;
+  font-size: 30px;
+  color: var(--fg-muted);
+}
+
+/* ---- Definitions next to the thing they name ---------------------------- */
+/* .snip: a line of code or output in the text colour, inside a row. */
+.reveal .row .snip {
+  margin-top: 14px;
+}
+.reveal .row .snip code {
+  display: block;
+  font-size: 24px;
+  line-height: 1.4;
+  white-space: pre;
+  color: var(--fg);
+}
+/* .defs: one row per term, the definition left, its line of code right. */
+.reveal .rows.defs .row {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  column-gap: 64px;
+  align-items: start;
+  padding: 18px 0 22px;
+}
+.reveal .rows.defs .row .snip {
+  margin-top: 8px;
+}
+/* Status word next to a row title. */
+.reveal .row .title .status {
+  margin-left: 24px;
+  font-size: 26px;
+}
+
+/* ---- Commands: command | what it does | last line of output ------------- */
+.reveal .steps.cmds {
+  grid-template-columns: 0.4fr 0.85fr 1.35fr;
+}
+.reveal .steps.cmds > .see > code {
+  font-size: 22px;
+}
+
+/* ---- Block openers: headline, then the course map near the bottom ------- */
+.reveal section.wcs-dark > h1 + .journey {
+  margin-top: 220px;
+}
+
+/* ---- Two columns, the left one wider (folder trees) --------------------- */
+.reveal .rows.cols-2.wide-left {
+  grid-template-columns: 1.2fr 0.8fr;
+  column-gap: 96px;
+}
+
+/* ---- Two code blocks side by side, the right one wider ------------------ */
+.reveal .rows.cols-2.split {
+  grid-template-columns: 0.85fr 1.15fr;
+  column-gap: 96px;
+}
+
+/* ---- Answers to Exercise 4: wide middle column, one line per plan ------- */
+.reveal .steps.verdicts {
+  grid-template-columns: 56px 1.3fr 0.7fr;
+}
+
+/* ---- Plan on the left at its own width, the task on the right ----------- */
+.reveal .rows.cols-2.code-left {
+  grid-template-columns: auto 1fr;
+  column-gap: 96px;
+}
+
+/* ---- Four short columns below a code excerpt ---------------------------- */
+.reveal .rows.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
+  column-gap: 64px;
+}
+.reveal pre + .caption + .rows,
+.reveal pre + .caption + pre {
+  margin-top: 24px;
+}
+
+/* ---- Numbered marks: a place in the code and the column that explains it */
+/* A circle (the only radius the identity allows), accent fill, number in
+   the background colour at 24px so it counts as large text for contrast. */
+.reveal .mark {
+  display: inline-block;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 36px;
+  text-align: center;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+.reveal pre .mark {
+  margin-left: 24px;
+}
+.reveal .row .title .mark {
+  margin-right: 16px;
+  vertical-align: 4px;
+}
+
+/* ---- Marks on a screenshot: the figure is as wide as the image, each mark
+   is centred on the point given in percent of the image (inline style). */
+.reveal .shot.marked {
+  position: relative;
+  width: fit-content;
+}
+.reveal .shot.marked > .mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.reveal .shot + .rows.cols-5 {
+  margin-top: 24px;
+}
+
+/* ---- Five short columns: smaller titles so a mark fits beside them ----- */
+.reveal .rows.cols-5 {
+  grid-template-columns: repeat(5, 1fr);
+  column-gap: 48px;
+}
+.reveal .rows.cols-5 .row .title {
+  font-size: 32px;
+}
+.reveal pre + pre {
+  margin-top: 24px;
+}
+
+/* Rows next to a code block: a little tighter, so four of them fit. */
+.reveal .rows.cols-2.code-left .row {
+  padding: 16px 0 20px;
+}
+
+/* Six commands: one line each, tighter rows. */
+.reveal .steps.cmds > div {
+  padding: 14px 0 18px;
+}
+.reveal .steps.cmds > .head {
+  padding: 0 0 12px;
+}

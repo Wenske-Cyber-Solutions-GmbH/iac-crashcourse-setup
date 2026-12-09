@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Infrastructure as code: crash course</title>
+  <link rel="stylesheet" href="vendor/reveal.js/dist/reset.css">
+  <link rel="stylesheet" href="vendor/reveal.js/dist/reveal.css">
+  <link rel="stylesheet" href="theme/wcs.css">
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides" id="slides"></div>
+  </div>
+
+  <script src="vendor/reveal.js/dist/reveal.js"></script>
+  <script src="vendor/reveal.js/plugin/notes/notes.js"></script>
+  <script src="vendor/reveal.js/plugin/markdown/markdown.js"></script>
+  <script>
+    // Loader: fetches the section files from the same origin, in this order,
+    // before Reveal.initialize(). Serve the folder over HTTP, for example
+    // `python3 -m http.server` in the repo root (file:// blocks fetch()).
+    // build.py reads this list.
+    const SECTIONS = [
+      "sections/00-start.html",
+      "sections/01-concepts.html",
+      "sections/01-workflow.html",
+      "sections/02-azure.html",
+      "sections/03-for-each.html",
+      "sections/04-plans.html",
+      "sections/05-state-demo.html",
+      "sections/06-modules.html",
+      "sections/07-merge-request.html",
+      "sections/08-close.html"
+    ];
+    const FOOTER_TITLE = "Infrastructure as code: crash course";
+
+    async function fetchText(path, optional) {
+      const response = await fetch(path, { cache: "no-cache" });
+      if (!response.ok) {
+        if (optional) return "";
+        throw new Error(path + ": HTTP " + response.status);
+      }
+      return response.text();
+    }
+
+    function toNodes(html) {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      return template.content;
+    }
+
+    // Figures (figures/NAME.svg from figures/draw.py) replace their <img>
+    // as inline <svg>, so the text
+    // in them uses the deck's self-hosted Inter. The alt text becomes the
+    // aria-label. build.py does the same.
+    async function inlineFigures(container) {
+      const images = Array.from(container.querySelectorAll("img")).filter(function (img) {
+        return /^figures\/[a-z0-9-]+\.svg$/.test(img.getAttribute("src") || "");
+      });
+      await Promise.all(images.map(async function (img) {
+        const src = img.getAttribute("src");
+        const svg = toNodes(await fetchText(src, false)).querySelector("svg");
+        if (!svg) throw new Error(src + ": no <svg> element");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", img.getAttribute("alt") || "");
+        img.replaceWith(svg);
+      }));
+    }
+    // Header mark and footer are added to every leaf slide so that they are
+    // part of the scaled 1920x1080 canvas and of the PDF export.
+    function addChrome(container) {
+      let number = 0;
+      container.querySelectorAll("section").forEach(function (slide) {
+        if (slide.querySelector("section")) return; // stack parent
+        number += 1;
+        const head = document.createElement("div");
+        head.className = "wcs-head";
+        const sphere = document.createElement("span");
+        sphere.className = "sphere";
+        head.append(sphere, document.createTextNode("WCS"));
+        const foot = document.createElement("div");
+        foot.className = "wcs-foot";
+        const title = document.createElement("span");
+        title.textContent = FOOTER_TITLE;
+        const num = document.createElement("span");
+        num.textContent = String(number).padStart(2, "0");
+        foot.append(title, num);
+        slide.prepend(head);
+        slide.append(foot);
+      });
+    }
+
+    (async function () {
+      const container = document.getElementById("slides");
+      try {
+        const parts = await Promise.all(SECTIONS.map(function (p) { return fetchText(p, false); }));
+        container.append(toNodes(parts.join("\n")));
+        await inlineFigures(container);
+      } catch (error) {
+        const slide = document.createElement("section");
+        const heading = document.createElement("h1");
+        heading.textContent = "Slides could not be loaded.";
+        const detail = document.createElement("p");
+        detail.textContent = String(error.message || error);
+        slide.append(heading, detail);
+        container.replaceChildren(slide);
+      }
+      addChrome(container);
+
+      Reveal.initialize({
+        width: 1920,
+        height: 1080,
+        margin: 0,
+        minScale: 0.1,
+        maxScale: 2,
+        center: false,
+        controls: false,
+        progress: false,
+        slideNumber: false,
+        hash: true,
+        transition: "none",
+        backgroundTransition: "none",
+        plugins: [RevealNotes, RevealMarkdown]
+      });
+    })();
+  </script>
+</body>
+</html>

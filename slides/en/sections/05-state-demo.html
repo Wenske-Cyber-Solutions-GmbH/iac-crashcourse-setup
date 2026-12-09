@@ -1,0 +1,113 @@
+<!--
+  Block 4 (12:00 to 12:30, about 10 minutes): the trainer
+  shows that the state holds secrets in plain text and that a change made
+  in the portal shows up in the next plan. A demo, not an exercise. The
+  backend and the lock are explained with the state in GitLab in the last
+  block (08-close), moved blocks with plan 5 of Exercise 4 (04-plans).
+  Slide 2 shows a local capture of 2026-12-03 (OpenTofu 1.13.11,
+  terraform_data only, demo value), kept in the shared notes as
+  course-slides-v2-state-capture.md. Slide 3 is a real capture from the
+  test run of 2026-12-02 (_review/screenshots/t1), shortened, the ID line
+  left out. Slide text and speaker notes in English.
+-->
+<section class="wcs-dark">
+  <h1>The demo shows secrets in the state and drift from the portal.</h1>
+  <ol class="journey">
+    <li class="done"><div class="title">Exercise 1</div><div class="text">Run the workflow without Azure</div></li>
+    <li class="done"><div class="title">Exercise 2</div><div class="text">Create first resources in Azure</div></li>
+    <li class="done"><div class="title">Exercise 3</div><div class="text">Add a subnet with for_each</div></li>
+    <li class="done"><div class="title">Exercise 4</div><div class="text">Read real plans</div></li>
+    <li><div class="title">Exercise 5</div><div class="text">Use one module twice</div></li>
+    <li><div class="title">GitLab demo</div><div class="text">Change code through a merge request</div></li>
+  </ol>
+  <aside class="notes">
+    A demo of about 10 minutes before lunch, with the test participant 00.
+    Nobody needs a token or a second terminal. The trainer shows two
+    things: the state file holds secret values in plain text, and a change
+    made in the portal shows up in the next plan. Where a team keeps the
+    state, with lock and versions, follows in the last block together with
+    the pipeline. The steps are in the trainer notes.
+  </aside>
+</section>
+
+<section>
+  <h1>The state stores secrets in plain text.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title"><code>sensitive = true</code></div>
+        <div class="text">Hides the value in plan and apply.</div>
+      </div>
+<pre class="plan read"><code>  # terraform_data.password will be created
+  + resource "terraform_data" "password" {
+      + id     = (known after apply)
+      + input  = (sensitive value)
+      + output = (known after apply)
+    }</code></pre>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title"><code>terraform.tfstate</code></div>
+        <div class="text">Stores the same value in plain text.</div>
+      </div>
+<pre class="plan read"><code>"type": "terraform_data",
+"name": "password",
+
+"input": {
+  "value": "demo-only-value",
+  "type": "string"
+},</code></pre>
+    </div>
+  </div>
+  <aside class="notes">
+    Captured on 3 December with OpenTofu 1.13.11, locally, without Azure:
+    the code of Exercise 1 plus a variable db_password with sensitive =
+    true and a demo default, passed to a second terraform_data. The apply
+    shows "(sensitive value)", the state file shows the value itself, under
+    input and again under output. Read access to the state is read access
+    to these values.
+    The state stores every attribute the provider returns. For a storage
+    account that includes the access keys, for random_password the generated
+    password. sensitive = true only makes sure that plan and apply do not
+    display the value. Saved plan files, as the pipeline hands them from
+    plan to apply, also contain sensitive values from the state. Encryption:
+    GitLab stores the state encrypted. That protects the stored file, but
+    not against someone who is allowed to read the state through GitLab.
+    OpenTofu can additionally encrypt the state on its own side (state
+    encryption, since version 1.7). The course does not use it, because the
+    code should also run with Terraform. Read access to the state remains
+    read access to the secrets. Keep the state only in a protected backend,
+    not in Git, not on file shares, and decide deliberately who may read it.
+    Question to the group: "Where are the credentials for your Azure
+    resources kept today, and who can read them?"
+  </aside>
+</section>
+
+<section>
+  <h1>A change made in the portal shows up in the next plan.</h1>
+<pre class="plan"><code>  # azurerm_virtual_network.spoke will be updated in-place
+  ~ resource "azurerm_virtual_network" "spoke" {
+        name                           = "vnet-spoke-nonprod-00"
+      ~ tags                           = {
+          ~ "course"      = "portal" -> "iac-crash-course"
+            "managed_by"  = "opentofu"
+            "participant" = "00"
+        }
+        # (8 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.</code></pre>
+  <aside class="notes">
+    From the test run, shortened: the ID line is left out.
+    Drift means: Azure no longer matches the code, because someone changed
+    something outside of OpenTofu. In the demo the trainer sets the tag
+    course of the VNet to portal in the Azure portal. The next plan wants
+    to write the value from the code back. Two ways: apply restores the
+    state of the code, or the change is taken into the code if it was
+    intended. tofu plan -refresh-only shows such changes without reverting
+    anything. A pipeline that plans regularly makes drift visible before the
+    next change runs into it. Capture t1. Question to the group: "Who is
+    allowed to change things in the portal in your organisation today, and
+    should it stay that way?"
+  </aside>
+</section>

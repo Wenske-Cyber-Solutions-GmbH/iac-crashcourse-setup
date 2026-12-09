@@ -1,0 +1,231 @@
+<!--
+  Start of the day. Slides: cover, what Terraform is (script
+  against code), why code (activity log), OpenTofu as the fork of
+  Terraform, what OpenTofu does, the four parts of a resource block.
+
+  Slide 2 is written for the slide. Its code passed tofu fmt and tofu
+  validate on 2026-12-03 (OpenTofu 1.13.11, azurerm 4.81.0, offline). The
+  two az commands were checked against the local az help, not run.
+  Slide 3: the activity log entry and the diff are examples. The plan line
+  comes from the test run (_review/screenshots/t5).
+  Slide 4: dates and licences were checked on 2026-12-03 against the Linux
+  Foundation release of 10 January 2024 and HashiCorp's history of
+  Terraform.
+
+  The folder slide is at the start of Exercise 1, so the exercises start
+  later (feedback 2026-12-03). No timetable and no half-day slide.
+  German deck: slide text and speaker notes in German (translated from
+  ../slides on 2026-12-07). Code and commands stay as they are.
+-->
+<section class="wcs-cover" data-generic-title>
+  <div class="cover-text">
+    <h1>Infrastructure as Code mit OpenTofu und GitLab</h1>
+  </div>
+  <aside class="notes">
+    Begrüßung und kurze Vorstellung der Trainer. Ziel des Tages: Am
+    Nachmittag können die Teilnehmenden init, fmt, validate, plan, apply
+    und destroy ausführen, einen Plan lesen und dabei eine Änderung von einem
+    Ersetzen unterscheiden, Variablen, for_each und ein Modul einsetzen. Und
+    sie wissen, wie eine Änderung über einen Merge Request läuft. Danach
+    eine kurze Vorstellungsrunde: Name, Rolle, bisherige Berührung mit
+    Terraform oder Skripten.
+  </aside>
+</section>
+
+<section>
+  <h1>Terraform baut Infrastruktur aus Code.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Skript</div>
+        <div class="text">Eine Folge von Schritten, die der Reihe nach laufen.</div>
+      </div>
+<pre class="plan"><code>az group create -n rg-course-00 -l swedencentral
+az network nsg create -g rg-course-00 -n nsg-ex2-00</code></pre>
+      <p class="caption">Wird eine Zeile gelöscht, bleibt in Azure alles stehen.</p>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title">Terraform-Code</div>
+        <div class="text">Das Ergebnis. Die Schritte ermittelt Terraform selbst.</div>
+      </div>
+<pre class="plan"><code>resource "azurerm_resource_group" "course" {
+  name     = "rg-course-00"
+  location = "swedencentral"
+}
+resource "azurerm_network_security_group" "ex2" {
+  name                = "nsg-ex2-00"
+  location            = "swedencentral"
+  resource_group_name = azurerm_resource_group.course.name
+}</code></pre>
+      <p class="caption">Wird der Block gelöscht, wird die NSG gelöscht, nach einem Plan.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Terraform ist ein Kommandozeilenprogramm, das Infrastruktur aus
+    Textdateien baut. Links der übliche Weg mit einem Skript: Die Azure CLI
+    legt eine Ressourcengruppe an und darin eine Network Security Group.
+    Ein Skript enthält Schritte. Es führt jedes Mal dieselben Schritte aus,
+    und wenn die zweite Zeile gelöscht wird, existiert die NSG in Azure
+    trotzdem weiter. Rechts dasselbe Ergebnis als Terraform-Code. Der Code
+    beschreibt das Ergebnis, nicht die Schritte. Terraform vergleicht ihn
+    mit dem, was es bereits gebaut hat, und plant nur den Unterschied: Der
+    erste Lauf legt beides an, ein zweiter Lauf ändert nichts, und wird der
+    NSG-Block gelöscht, löscht der nächste Lauf die NSG, nachdem der Plan
+    das angezeigt hat. Die letzte Zeile verweist auf den ersten Block.
+    Daran erkennt Terraform, dass die NSG zuerst die Ressourcengruppe
+    braucht; die Reihenfolge ergibt sich also von selbst. Was Terraform
+    gebaut hat, hält es in einer eigenen Liste fest, dem State. Dazu mehr
+    im ersten Block. Code dieser Art heißt deklarativ: Er beschreibt, was
+    existieren soll, nicht den Weg dorthin. Beide Beispiele sind für diese
+    Folie geschrieben, mit den Namen aus Übung 2 für Teilnehmer 00. Frage
+    in die Runde: „Wer hat heute Skripte wie das links?“
+  </aside>
+</section>
+
+<section>
+  <h1>Das Aktivitätsprotokoll zeigt, wer etwas geändert hat, aber nicht warum.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Änderung im Portal</div>
+        <div class="text">Das Aktivitätsprotokoll hält Vorgang, Status und Konto fest.</div>
+      </div>
+<pre class="plan"><code>Operation name
+  Create or Update Network Security Group
+Status
+  Succeeded
+Event initiated by
+  course-07</code></pre>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title">Änderung im Code</div>
+        <div class="text">Der Merge Request enthält Diff, Plan und Begründung.</div>
+      </div>
+<pre class="plan"><code>  tags = {
+-   course      = "iac-crash-course"
++   course      = "iac-crash-course-test"
+  }
+
+Plan: 0 to add, 2 to change, 0 to destroy.</code></pre>
+    </div>
+  </div>
+  <aside class="notes">
+    Die Plan-Zeile unter dem Diff stammt aus dem Testlauf vom 2. Dezember.
+    Warum Code statt Portal? Ausgangspunkt sind Umgebungen, die im Portal
+    gebaut wurden. Links steht, was das Azure-Aktivitätsprotokoll zu einer
+    Änderung festhält: den Vorgang, den Status und das Konto, das ihn
+    ausgelöst hat, und zwar 90 Tage lang. Warum geändert wurde, steht dort
+    nicht. Rechts dieselbe Art von Änderung im Code. Der Merge Request
+    zeigt den Diff mit altem und neuem Wert, den Plan mit dem, was in Azure
+    passieren wird, und in der Beschreibung die Begründung. Die Änderung
+    lässt sich genau so wiederholen, in jeder Umgebung. Protokolleintrag
+    und Diff sind Beispiele. Die Plan-Zeile stammt aus dem Testlauf, in dem
+    dieselbe Tag-Änderung zwei Ressourcen betraf. Frage in die Runde:
+    „Wann haben Sie zuletzt eine Umgebung von Hand nachgebaut, und was hat
+    gefehlt?“
+  </aside>
+</section>
+
+<section>
+  <h1>OpenTofu ist der Open-Source-Fork von Terraform.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Terraform</div>
+        <div class="text">Von HashiCorp, seit 2014. Seit 2023 unter der Business Source License.</div>
+      </div>
+<pre class="plan read"><code>terraform init
+terraform plan
+terraform apply</code></pre>
+      <p class="caption">Version 1.5 war die letzte unter einer Open-Source-Lizenz.</p>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title">OpenTofu</div>
+        <div class="text">Fork von 2023 unter der Linux Foundation. Open Source, MPL 2.0.</div>
+      </div>
+<pre class="plan read"><code>tofu init
+tofu plan
+tofu apply</code></pre>
+      <p class="caption">Dieselbe Sprache, dieselben .tf-Dateien, dieselben Provider.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Terraform stammt von HashiCorp und wurde im Juli 2014 als Open Source
+    veröffentlicht. Im August 2023 hat HashiCorp neue Versionen ab 1.6 auf
+    die Business Source License 1.1 umgestellt. Sie erlaubt den
+    produktiven Einsatz, außer in Angeboten, die mit den kostenpflichtigen
+    Produkten von HashiCorp konkurrieren. Anwender und Hersteller haben
+    daraufhin die letzte offene Version 1.5 geforkt. Daraus ist OpenTofu
+    entstanden, betrieben unter der Linux Foundation und lizenziert unter
+    MPL 2.0. Die erste allgemein verfügbare Version war 1.6, am 10. Januar
+    2024. Im Kurs wird 1.13 verwendet. Sprache, .tf-Dateien und Provider
+    sind gleich, das Kommando heißt tofu statt terraform. Seit dem Fork
+    entwickeln beide eigene Funktionen weiter, OpenTofu zum Beispiel die
+    Verschlüsselung des States. Der Kurs nutzt OpenTofu, weil es ohne
+    Bedingungen Open Source ist. Der Kurscode verzichtet auf Funktionen,
+    die nur eines der beiden Werkzeuge hat; mit Terraform wurde er aber
+    nicht getestet. Viele sagen Terraform und meinen beides. Alles, was
+    heute zur Sprache und zum Ablauf gezeigt wird, gilt für beide.
+  </aside>
+</section>
+
+<section class="figure-slide">
+  <h1>OpenTofu übersetzt Code in Aufrufe der Azure-API.</h1>
+  <div class="figure">
+    <img src="figures/opentofu-flow.svg" alt="Die *.tf-Dateien werden vom Kommando tofu gelesen (tofu plan, tofu apply). tofu lädt den Provider azurerm, ein Plugin für die Azure-API, und dieser legt über API-Aufrufe eine Ressourcengruppe und eine NSG in Azure an">
+  </div>
+  <p class="caption">Der Provider setzt jeden Block in API-Aufrufe um. In Azure wird nichts installiert.</p>
+  <aside class="notes">
+    OpenTofu ist ein Kommandozeilenprogramm. Es liest die .tf-Dateien eines
+    Ordners, lädt für jede Plattform einen Provider, hier azurerm für
+    Azure, und der Provider setzt jeden resource-Block in Aufrufe der
+    Azure-API um. OpenTofu läuft dort, wo es gestartet wird: in den Übungen
+    auf dem Laptop mit der Anmeldung der Azure CLI, am Ende des Tages auf
+    einem Runner in der Pipeline. In Azure wird dafür nichts installiert.
+  </aside>
+</section>
+
+<section>
+  <h1>Jeder resource-Block hat vier Teile.</h1>
+<pre class="plan read"><code>resource<span class="mark">1</span> "azurerm_network_security_group"<span class="mark">2</span> "ex2"<span class="mark">3</span> {
+  name                = "nsg-ex2-00"<span class="mark">4</span>
+  location            = "swedencentral"
+  resource_group_name = "rg-course-00"
+}</code></pre>
+  <div class="rows cols-4">
+    <div class="row">
+      <div class="title"><span class="mark">1</span>Blocktyp</div>
+      <div class="text">OpenTofu verwaltet dieses Objekt.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">2</span>Ressourcentyp</div>
+      <div class="text">Das Präfix nennt den Provider.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">3</span>Name</div>
+      <div class="text">Gilt nur im Code, nicht in Azure.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">4</span>Argumente</div>
+      <div class="text">Die Einstellungen wie im Portal.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    In Übung 2 kommt der Name aus dem Naming-Modul. Jeder resource-Block
+    besteht aus denselben vier Teilen. 1: der Blocktyp resource. OpenTofu
+    legt dieses Objekt an und verwaltet es von da an. 2: der
+    Ressourcentyp. Sein Präfix nennt den Provider, azurerm, der Rest die
+    Art des Objekts, hier eine Network Security Group. 3: der Name im Code.
+    Er existiert nur im Code und im State; in Azure trägt das Objekt den
+    Namen aus dem Argument name. Typ und Name zusammen ergeben die Adresse
+    azurerm_network_security_group.ex2, so wie sie in jedem Plan steht. 4:
+    die Argumente, also die Einstellungen, die sonst im Portal gewählt
+    werden. Der Block ist die NSG aus Übung 2 für Teilnehmer 00,
+    vereinfacht: Dort kommt der Name aus dem Naming-Modul, Location und
+    Ressourcengruppe kommen aus der Ressourcengruppe, die der Code
+    einliest.
+  </aside>
+</section>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1664 640" width="1664" height="640" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
+<defs><marker id="pipeline-flow-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3D7BC2"/></marker><marker id="pipeline-flow-arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#808080"/></marker></defs>
+<text x="0" y="40" font-size="24" fill="#1B1B1B">Merge Request</text>
+<text x="0" y="68" font-size="20" fill="#808080">Plan-Runner, nur Leserechte</text>
+<text x="0" y="380" font-size="24" fill="#1B1B1B">main</text>
+<text x="0" y="408" font-size="20" fill="#808080">Apply-Runner, geschützt</text>
+<circle cx="400" cy="150" r="38" fill="#FFFFFF" stroke="#1B1B1B" stroke-width="3.5"/>
+<path d="M386 151l10 10l18 -20" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="400" y="226" font-size="24" fill="#1B1B1B" text-anchor="middle">Prüfungen</text>
+<text x="400" y="254" font-size="20" fill="#808080" text-anchor="middle">fmt, validate, tflint,</text>
+<text x="400" y="280" font-size="20" fill="#808080" text-anchor="middle">Checkov auf den Code</text>
+<circle cx="720" cy="150" r="38" fill="#FFFFFF" stroke="#1B1B1B" stroke-width="3.5"/>
+<path d="M704 142h12M710 136v12" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M722 142h14M704 160h14" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M722 160h14" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="720" y="226" font-size="24" fill="#1B1B1B" text-anchor="middle">plan</text>
+<text x="720" y="254" font-size="20" fill="#808080" text-anchor="middle">ohne Sperre</text>
+<circle cx="1040" cy="150" r="38" fill="#FFFFFF" stroke="#1B1B1B" stroke-width="3.5"/>
+<path d="M1040 131l16 6v10c0 11 -7 18 -16 22c-9 -4 -16 -11 -16 -22v-10z" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1033 151l5 5l9 -10" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1040" y="226" font-size="24" fill="#1B1B1B" text-anchor="middle">Review</text>
+<text x="1040" y="254" font-size="20" fill="#808080" text-anchor="middle">Plan als Text, Checkov</text>
+<circle cx="1360" cy="150" r="38" fill="#F2F8FF" stroke="#3D7BC2" stroke-width="3.5"/>
+<circle cx="1350" cy="134" r="5" fill="none" stroke="#3D7BC2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1350" cy="167" r="5" fill="none" stroke="#3D7BC2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1373" cy="153" r="5" fill="none" stroke="#3D7BC2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1350 139v23M1350 139c0 12 10 14 18 14" fill="none" stroke="#3D7BC2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1360" y="226" font-size="24" fill="#1B1B1B" text-anchor="middle">Merge</text>
+<text x="1360" y="254" font-size="20" fill="#808080" text-anchor="middle">durch einen Maintainer</text>
+<path d="M446 150L672 150" fill="none" stroke="#808080" stroke-width="3" marker-end="url(#pipeline-flow-arrow-grey)"/>
+<path d="M766 150L992 150" fill="none" stroke="#808080" stroke-width="3" marker-end="url(#pipeline-flow-arrow-grey)"/>
+<path d="M1086 150L1312 150" fill="none" stroke="#808080" stroke-width="3" marker-end="url(#pipeline-flow-arrow-grey)"/>
+<circle cx="400" cy="470" r="38" fill="#FFFFFF" stroke="#1B1B1B" stroke-width="3.5"/>
+<path d="M386 471l10 10l18 -20" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="400" y="546" font-size="24" fill="#1B1B1B" text-anchor="middle">Prüfungen</text>
+<text x="400" y="574" font-size="20" fill="#808080" text-anchor="middle">erneut fmt und validate</text>
+<circle cx="720" cy="470" r="38" fill="#FFFFFF" stroke="#1B1B1B" stroke-width="3.5"/>
+<path d="M704 462h12M710 456v12" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M722 462h14M704 480h14" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M722 480h14" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="720" y="546" font-size="24" fill="#1B1B1B" text-anchor="middle">plan</text>
+<text x="720" y="574" font-size="20" fill="#808080" text-anchor="middle">mit Sperre</text>
+<circle cx="1040" cy="470" r="38" fill="#FFFFFF" stroke="#1B1B1B" stroke-width="3.5"/>
+<path d="M1040 451l16 6v10c0 11 -7 18 -16 22c-9 -4 -16 -11 -16 -22v-10z" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1033 471l5 5l9 -10" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1040" y="546" font-size="24" fill="#1B1B1B" text-anchor="middle">Review</text>
+<text x="1040" y="574" font-size="20" fill="#808080" text-anchor="middle">Plan als Text, Checkov</text>
+<circle cx="1360" cy="470" r="38" fill="#F2F8FF" stroke="#3D7BC2" stroke-width="3.5"/>
+<path d="M1352 457l20 13l-20 13z" fill="none" stroke="#3D7BC2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1360" y="546" font-size="24" fill="#1B1B1B" text-anchor="middle">apply</text>
+<text x="1360" y="574" font-size="20" fill="#808080" text-anchor="middle">von Hand gestartet</text>
+<path d="M446 470L672 470" fill="none" stroke="#808080" stroke-width="3" marker-end="url(#pipeline-flow-arrow-grey)"/>
+<path d="M766 470L992 470" fill="none" stroke="#808080" stroke-width="3" marker-end="url(#pipeline-flow-arrow-grey)"/>
+<path d="M1086 470L1312 470" fill="none" stroke="#808080" stroke-width="3" marker-end="url(#pipeline-flow-arrow-grey)"/>
+<path d="M1408 150L1486 150Q1500 150 1500 164L1500 320Q1500 334 1486 334L344 334Q330 334 330 348L330 459Q330 470 341 470L352 470" fill="none" stroke="#3D7BC2" stroke-width="3" marker-end="url(#pipeline-flow-arrow-accent)"/>
+<text x="915" y="322" font-size="20" fill="#3D7BC2" text-anchor="middle">der Merge startet die Pipeline auf main</text>
+<circle cx="1590" cy="470" r="40" fill="#FFFFFF" stroke="#A6A6A6" stroke-width="3"/>
+<image href="data:image/svg+xml;base64,PHN2ZyBpZD0ibG9nb19hcnQiIGRhdGEtbmFtZT0ibG9nbyBhcnQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDU4NiA1NTkiPjxkZWZzPjxzdHlsZT4uY2xzLTF7ZmlsbDojZmM2ZDI2O30uY2xzLTJ7ZmlsbDojZTI0MzI5O30uY2xzLTN7ZmlsbDojZmNhMzI2O308L3N0eWxlPjwvZGVmcz48dGl0bGU+Z2l0bGFiLWljb24tcmdiPC90aXRsZT48ZyBpZD0iZzQ0Ij48cGF0aCBpZD0icGF0aDQ2IiBjbGFzcz0iY2xzLTEiIGQ9Ik00NjEuMTcsMzAxLjgzbC0xOC45MS01OC4xMkw0MDQuODQsMTI4LjQzYTYuNDcsNi40NywwLDAsMC0xMi4yNywwTDM1NS4xNSwyNDMuNjRIMjMwLjgyTDE5My40LDEyOC40M2E2LjQ2LDYuNDYsMCwwLDAtMTIuMjYsMEwxNDMuNzgsMjQzLjY0bC0xOC45MSw1OC4xOWExMi44OCwxMi44OCwwLDAsMCw0LjY2LDE0LjM5TDI5Myw0MzUsNDU2LjQ0LDMxNi4yMmExMi45LDEyLjksMCwwLDAsNC43My0xNC4zOSIvPjwvZz48ZyBpZD0iZzQ4Ij48cGF0aCBpZD0icGF0aDUwIiBjbGFzcz0iY2xzLTIiIGQ9Ik0yOTMsNDM0LjkxaDBsNjIuMTYtMTkxLjI4SDIzMC44N0wyOTMsNDM0LjkxWiIvPjwvZz48ZyBpZD0iZzU2Ij48cGF0aCBpZD0icGF0aDU4IiBjbGFzcz0iY2xzLTEiIGQ9Ik0yOTMsNDM0LjkxLDIzMC44MiwyNDMuNjNoLTg3TDI5Myw0MzQuOTFaIi8+PC9nPjxnIGlkPSJnNjQiPjxwYXRoIGlkPSJwYXRoNjYiIGNsYXNzPSJjbHMtMyIgZD0iTTE0My43NSwyNDMuNjloMGwtMTguOTEsNTguMTJhMTIuODgsMTIuODgsMCwwLDAsNC42NiwxNC4zOUwyOTMsNDM1LDE0My43NSwyNDMuNjlaIi8+PC9nPjxnIGlkPSJnNzIiPjxwYXRoIGlkPSJwYXRoNzQiIGNsYXNzPSJjbHMtMiIgZD0iTTE0My43OCwyNDMuNjloODcuMTFMMTkzLjQsMTI4LjQ5YTYuNDcsNi40NywwLDAsMC0xMi4yNywwbC0zNy4zNSwxMTUuMloiLz48L2c+PGcgaWQ9Imc3NiI+PHBhdGggaWQ9InBhdGg3OCIgY2xhc3M9ImNscy0xIiBkPSJNMjkzLDQzNC45MWw2Mi4xNi0xOTEuMjhINDQyLjNMMjkzLDQzNC45MVoiLz48L2c+PGcgaWQ9Imc4MCI+PHBhdGggaWQ9InBhdGg4MiIgY2xhc3M9ImNscy0zIiBkPSJNNDQyLjI0LDI0My42OWgwbDE4LjkxLDU4LjEyYTEyLjg1LDEyLjg1LDAsMCwxLTQuNjYsMTQuMzlMMjkzLDQzNC45MWwxNDkuMi0xOTEuMjJaIi8+PC9nPjxnIGlkPSJnODQiPjxwYXRoIGlkPSJwYXRoODYiIGNsYXNzPSJjbHMtMiIgZD0iTTQ0Mi4yOCwyNDMuNjloLTg3LjFsMzcuNDItMTE1LjJhNi40Niw2LjQ2LDAsMCwxLDEyLjI2LDBsMzcuNDIsMTE1LjJaIi8+PC9nPjwvc3ZnPg==" x="1566" y="446" width="48" height="48"/>
+<text x="1590" y="546" font-size="24" fill="#1B1B1B" text-anchor="middle">State</text>
+<text x="1590" y="574" font-size="20" fill="#808080" text-anchor="middle">in GitLab</text>
+<path d="M1408 470L1542 470" fill="none" stroke="#3D7BC2" stroke-width="3" marker-end="url(#pipeline-flow-arrow-accent)"/>
+<text x="1475" y="456" font-size="20" fill="#3D7BC2" text-anchor="middle">schreibt</text>
+<text x="0" y="630" font-size="20" fill="#808080">Plan und Apply eines Stacks laufen nie gleichzeitig.</text>
+</svg>

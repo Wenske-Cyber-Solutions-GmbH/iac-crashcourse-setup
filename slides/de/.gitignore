@@ -1,0 +1,16 @@
+# Build output of build.py.
+dist/
+# reveal.js keeps its files in a folder called dist too. That one is
+# vendored code and must be committed.
+!/vendor/reveal.js/dist/
+
+# Review exports belong in the project's _review/ folder, not here.
+/_review/
+*.pdf
+
+# macOS Finder files
+.DS_Store
+
+# Python bytecode from test runs
+__pycache__/
+*.pyc

@@ -1,0 +1,288 @@
+<!--
+  Block 6 (14:10 to 15:00, about 30 minutes): the GitLab
+  workflow, then a trainer demo of one change through a merge request in
+  the Web IDE, with stack 00. Until 2026-12-03 this was the optional
+  Exercise 6. The course owner chose a demo to shorten the day, so participants
+  need no GitLab account. The optional folder basics/06-merge-request in
+  the course-labs repo is not named on the slides.
+  Screenshots from the test run of 2026-12-02 in the test GitLab
+  (participant 00), cropped in img/: the job log ends above line 127
+  (correlation IDs and a token header), the merge request overview is cut
+  to the tabs and the report row (no names, no emoji). Slide 7 has a
+  marked gap for screenshot S5 (Reports tab, Terraform). The Web IDE path
+  was run on 2026-12-03 as course-00 (notes on slides 4 to 8 use its UI
+  texts and lines). Its captures are in
+  _review/screenshots/ex6-web-ide-2026-12-03/. Job names and folders in
+  text follow component validate-plan-apply v1.0.0 and the top-level
+  folders terraform-<nn> (decided 2026-12-06), such as plan_terraform-00.
+  The runs of 2 and 3 December still used stacks/00. The screenshots on slides 2, 5, 6 and 8 still show the
+  earlier names; their alt texts and notes say so. New captures, S5
+  included, follow from a v1.0.0 run on the test GitLab. Stack 00 was
+  reset after the Web IDE run and has no tag purpose, so the demo adds
+  the line.
+  Slide text and speaker notes in German. GitLab UI texts stay in English,
+  as GitLab shows them.
+-->
+<section class="wcs-dark">
+  <h1>GitLab-Demo: Eine Änderung läuft per Merge Request.</h1>
+  <ol class="journey">
+    <li class="done"><div class="title">Übung 1</div><div class="text">Ablauf ohne Azure</div></li>
+    <li class="done"><div class="title">Übung 2</div><div class="text">Erste Ressourcen in Azure</div></li>
+    <li class="done"><div class="title">Übung 3</div><div class="text">Subnetz mit for_each</div></li>
+    <li class="done"><div class="title">Übung 4</div><div class="text">Echte Pläne lesen</div></li>
+    <li class="done"><div class="title">Übung 5</div><div class="text">Ein Modul, zweimal genutzt</div></li>
+    <li class="now"><div class="title">GitLab-Demo</div><div class="text">Änderung per Merge Request</div><span class="status accent">Jetzt</span></li>
+  </ol>
+  <aside class="notes">
+    Rund 10 Minuten Theorie, dann eine Demo von etwa 20 Minuten, zusammen
+    also etwa 30 Minuten. Der Trainer macht im Test-GitLab im Browser eine
+    Änderung an Stack 00 und zeigt den Weg vom Merge Request bis zum Apply.
+    Die Teilnehmenden schauen zu und brauchen kein GitLab-Konto. Die
+    Screenshots auf den folgenden Folien stammen aus dem Testlauf und
+    springen ein, falls eine Pipeline zu lange dauert.
+  </aside>
+</section>
+
+<section>
+  <h1>Die Demo nutzt fünf Begriffe aus GitLab.</h1>
+  <figure class="shot strip marked">
+    <img src="img/ex6-pipeline-green.png" alt="Merge-Request-Pipeline im Test-GitLab, aus der früheren Pipeline-Version, mit den Stages validate, plan und review: checkov:00, fmt:repo, tflint:00, validate:00:mr, plan:00:mr und checkov-plan:00:mr sind alle erfolgreich.">
+    <span class="mark" style="left: 17.6%; top: 28.1%">1</span>
+    <span class="mark" style="left: 52.6%; top: 28.1%">2</span>
+    <span class="mark" style="left: 32.6%; top: 9.6%">3</span>
+    <span class="mark" style="left: 15.1%; top: 47.4%">4</span>
+  </figure>
+  <div class="rows cols-5">
+    <div class="row">
+      <div class="title"><span class="mark">1</span>Stack</div>
+      <div class="text">Ein Ordner mit Code und eigenem State.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">2</span>Merge Request</div>
+      <div class="text">Eine Änderung, die vor main geprüft wird.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">3</span>Pipeline</div>
+      <div class="text">Alle Jobs, die GitLab für eine Änderung ausführt.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">4</span>Job</div>
+      <div class="text">Ein Schritt, etwa der Plan.</div>
+    </div>
+    <div class="row">
+      <div class="title">Runner</div>
+      <div class="text">Die Maschine, auf der die Jobs laufen.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    Der Screenshot zeigt die Merge-Request-Pipeline von Stack 00 aus dem
+    Testlauf, dieselbe, bei der die Demo nach der Korrektur ankommt. Die
+    Nummern zeigen auf die Teile: 00 in den Jobnamen ist der Stack, das
+    ganze Bild mit seinen drei Stages ist eine Pipeline, jeder Kasten ist
+    ein Job. Der Runner ist im Bild nicht zu sehen. Der Screenshot zeigt die
+    früheren Jobnamen, etwa plan:00:mr. In der aktuellen Pipeline-Version
+    endet jeder Jobname mit dem Stack-Ordner, etwa plan_terraform-00, und
+    ein Job, der in beiden Pipelines läuft, heißt in beiden gleich. Ein
+    Stack ist ein Ordner mit eigenem Code und eigenem State. Im Kursprojekt
+    ist jeder Stack ein Ordner auf oberster Ebene, benannt mit terraform-
+    und der zweistelligen Nummer. Die Demo nutzt terraform-00/, in diesen
+    Notizen Stack 00 genannt. Ein Merge Request beantragt, die Änderungen
+    eines Branches nach main zu übernehmen. GitLab zeigt den Diff und die
+    Ergebnisse der Prüfungen, und ein Maintainer prüft und mergt. Eine
+    Pipeline ist die Menge der Jobs, die GitLab für eine Änderung ausführt:
+    eine Pipeline für den Merge Request und eine auf main nach dem Merge.
+    Ein Job ist ein Schritt darin, etwa die Formatprüfung fmt_terraform-00
+    oder der Plan plan_terraform-00. Ein Runner ist das Programm, das die
+    Jobs abholt und ausführt. Im Kurs gibt es zwei, jeder auf einer eigenen
+    VM: einen mit Leserechten für den Merge Request und einen mit
+    Schreibrechten für main.
+  </aside>
+</section>
+
+<section class="figure-slide">
+  <h1>Eine Änderung durchläuft zwei Pipelines, vom Merge Request bis zum Apply.</h1>
+  <div class="figure">
+    <img src="figures/pipeline-flow.svg" alt="Zwei Reihen: Die Merge-Request-Pipeline auf dem Plan-Runner mit Leserechten führt die Prüfungen aus (fmt, validate, tflint, Checkov auf den Code), einen Plan ohne Sperre und in der Stage review den Plan als Text und Checkov auf den Plan. Ein Maintainer mergt; das startet die Pipeline auf main auf dem geschützten Apply-Runner: erneut fmt und validate, Plan mit Sperre, der Plan als Text und Checkov auf den Plan sowie ein von Hand gestarteter Apply, der den State in GitLab schreibt. Plan, Apply und die manuelle Freigabe der Sperre eines Stacks teilen sich eine resource_group, es läuft immer nur einer">
+  </div>
+  <aside class="notes">
+    Der Weg einer Änderung. Im Merge Request laufen Prüfungen und ein Plan
+    auf dem Runner mit Leserechten. Der Plan liest den State, sperrt ihn
+    aber nicht und schreibt nichts. In der Stage review gibt ein Job den
+    Plan als Text aus, und Checkov prüft ihn. Ist alles grün, mergt ein
+    Maintainer. Auf main prüft die Pipeline noch einmal das Format,
+    validiert und plant dann, jetzt auf dem geschützten Runner und mit
+    einer Sperre auf dem State, und prüft den Plan auf dieselbe Weise. Der
+    Plan wird gespeichert, und der Apply wendet genau diese Datei an. Der
+    Apply startet nur von Hand. GitLab verwaltet den State, einen pro
+    Stack. Plan, Apply und die manuelle Freigabe einer hängenden Sperre
+    laufen für einen Stack nie gleichzeitig, auch nicht über mehrere
+    Pipelines hinweg.
+  </aside>
+</section>
+
+<section>
+  <h1>Die Demo ergänzt den Tag purpose.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Datei</div>
+        <div class="text"><code>terraform-00/main.tf</code>, geöffnet in der Web IDE.</div>
+      </div>
+      <div class="row">
+        <div class="title">Änderung</div>
+        <div class="text">Ein neuer Tag, ohne Ausrichtung getippt.</div>
+      </div>
+      <div class="row">
+        <div class="title">Weg</div>
+        <div class="text">Branch, Merge Request, Merge, Apply von Hand.</div>
+      </div>
+    </div>
+    <div>
+<pre class="plan read"><code>locals {
+  tags = {
+    managed_by  = "opentofu"
+    course      = "iac-crash-course"
+    participant = "00"
+    purpose="course"
+  }
+}</code></pre>
+      <p class="caption">Der tags-Block mit der neuen Zeile, noch nicht ausgerichtet.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Der Code rechts ist der tags-Block von Stack 00 aus dem Kursprojekt,
+    gekürzt (die Zeile resource_group_name fehlt), mit der neuen Zeile
+    purpose, so wie der Trainer sie tippt. Die Schritte der Demo: Auf der
+    Projektseite Code öffnen, dann Open with, dann Web IDE. Sie öffnet sich
+    in einem neuen Tab. In terraform-00/main.tf als letzten Tag
+    purpose="course" ergänzen, genau so. Unter Source Control die Nachricht
+    Add purpose tag eingeben und auf Commit and push to 'main' klicken.
+    main ist geschützt, deshalb fragt GitLab: „You can't push to the main
+    branch. Do you want to commit your changes to a new branch?“ Auf Create
+    new branch klicken und den Namen ex6-00 eingeben. In der Meldung „Your
+    changes have been committed successfully.“ auf Create MR klicken. Der
+    Titel ist aus der Commit-Nachricht schon ausgefüllt. Auf Create merge
+    request klicken. Die Merge-Request-Pipeline startet, und
+    fmt_terraform-00 wird vor dem Plan rot (nächste Folie). Dann die Zeile
+    zu purpose     = "course" ausrichten und erneut committen. Der Button
+    heißt jetzt Commit and push to 'ex6-00', ohne Rückfrage. Alle Jobs
+    werden grün, und der Tab Reports zeigt 0 to add, 2 to change, 0 to
+    delete, weil VNet und NSG den Tag bekommen. Zum Schluss mergen und auf
+    main den Apply starten. tofu fmt richtet den Code aus: Es setzt die
+    Gleichheitszeichen benachbarter Zeilen untereinander. Der Job
+    fmt_terraform-00 führt es mit -check aus und schlägt fehl, wenn sich
+    eine Datei ändern würde. Die Demo nutzt das absichtlich. Die Zahlen im
+    Plan stimmen nur, wenn Stack 00 vor dem Kurs ohne den Tag purpose auf
+    main angewendet ist. Quelle: Der Weg durch die Web IDE und ihre Texte
+    stammen aus dem Lauf vom 3. Dezember als course-00, als der Ordner noch
+    stacks/00 hieß. Die Zahlen für einen neuen Tag stammen aus dem Lauf vom
+    2. Dezember. Nach dem Lauf vom 3. Dezember wurde Stack 00 auf den Stand
+    ohne purpose zurückgesetzt.
+  </aside>
+</section>
+
+<section>
+  <h1>Zuerst schlägt die Formatprüfung fehl und zeigt die Zeile.</h1>
+  <div class="rows cols-2 shot-left">
+    <div>
+      <figure class="shot strip"><img src="img/ex6-fmt-failed.png" alt="Merge-Request-Pipeline im Test-GitLab, aus der früheren Pipeline-Version, Stages validate und plan: unter Failed jobs fmt:repo, dazu checkov:00 laufend, tflint:00 und validate:00:mr erfolgreich. Der Job plan:00:mr ist nicht gestartet."></figure>
+    </div>
+    <div>
+<pre class="plan read"><code>$ tofu fmt -check -recursive -diff 'terraform-00'
+terraform-00/main.tf
+--- old/terraform-00/main.tf
++++ new/terraform-00/main.tf
+-    purpose="course"
++    purpose     = "course"</code></pre>
+      <p class="caption">Job-Log der Formatprüfung.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Die Pipeline des Merge Requests nach dem ersten Commit. Die
+    Formatprüfung ist rot (im Screenshot fmt:repo, in der aktuellen
+    Pipeline-Version fmt_terraform-00), und die Stages plan und review
+    starten nicht. Das Job-Log zeigt Datei und Zeile, erst wie geschrieben,
+    dann so, wie tofu fmt sie schreiben würde. Exit-Code 3 bedeutet, dass
+    mindestens eine Datei nicht formatiert ist. Der Screenshot stammt aus
+    dem Testlauf vom 2. Dezember mit Teilnehmer 00. Das Job-Log ist das aus
+    dem Web-IDE-Lauf vom 3. Dezember, gekürzt: Die Zeile mit @@ und die
+    unveränderten Zeilen um die Änderung fehlen. Das Log endet mit ERROR:
+    Job failed: exit code 3. Das Log auf der Folie ist an die aktuelle
+    Pipeline-Version und den Ordner terraform-00 angepasst: Der Job prüft
+    den Stack-Ordner und modules/, nicht das ganze Repository. Deshalb
+    nennt die erste Zeile den Ordner, und die Pfade beginnen mit
+    terraform-00/ statt stacks/00/. Die angepassten Zeilen stammen aus dem
+    Template und sind in einem Lauf noch nicht aufgetaucht.
+  </aside>
+</section>
+
+<section>
+  <h1>Nach der Korrektur sind alle Jobs grün.</h1>
+  <figure class="shot strip"><img src="img/ex6-pipeline-green.png" alt="Merge-Request-Pipeline im Test-GitLab nach dem zweiten Commit, aus der früheren Pipeline-Version: checkov:00, fmt:repo, tflint:00 und validate:00:mr in der Stage validate, plan:00:mr in der Stage plan und checkov-plan:00:mr in der Stage review sind alle erfolgreich."></figure>
+  <figure class="shot strip"><img src="img/ex6-plan-job-log.png" alt="Ende des Job-Logs von plan:00:mr, aus der früheren Pipeline-Version, Zeile 120: Plan: 0 to add, 2 to change, 0 to destroy. Zeile 121: tofu show -json plan.tfplan nach plan.json."></figure>
+  <aside class="notes">
+    Nach dem zweiten Commit sind alle sechs Jobs im Screenshot grün. In der
+    aktuellen Pipeline-Version sind es sieben: show_terraform-00 in der
+    Stage review gibt den Plan als Text aus. Der Plan lief auf dem Runner
+    mit Leserechten und hat nichts geschrieben. Das Job-Log des Plans,
+    jetzt plan_terraform-00, endet mit Plan: 0 to add, 2 to change, 0 to
+    destroy. Im Screenshot wandelt die nächste Zeile den Plan in JSON für
+    den Bericht im Tab Reports um. Die aktuelle Version schreibt vorher
+    plan.txt für show_terraform-00. Die Screenshots stammen aus dem
+    Testlauf mit Teilnehmer 00, mit den früheren Jobnamen. Das Job-Log ist
+    nach Zeile 121 abgeschnitten.
+  </aside>
+</section>
+
+<section>
+  <h1>Die Zahlen des Plans stehen im Tab Reports, nicht in der Übersicht.</h1>
+  <figure class="shot strip"><img src="img/ex6-mr-tabs.png" alt="Tabs des Merge Requests: Overview, Commits 4, Pipelines 2, Reports 1, Changes 1."></figure>
+  <figure class="shot strip"><img src="img/ex6-mr-report-row.png" alt="Zeile in der Übersicht des Merge Requests: 1 Terraform report was generated in your pipelines."></figure>
+  <div class="gap">Screenshot S5 kommt mit den neuen Jobnamen: Tab Reports, Terraform, mit 0 to add, 2 to change, 0 to delete.</div>
+  <aside class="notes">
+    In GitLab 19.6 stehen die Zahlen des Plans im Tab Reports des Merge
+    Requests, unter Terraform: 0 to add, 2 to change, 0 to delete. Die
+    Übersicht meldet nur, dass ein Terraform-Bericht erzeugt wurde. Der
+    Bericht sagt delete, wo das Job-Log destroy sagt. GitLab zeigt zuerst
+    einige Sekunden lang Loading Terraform reports..., dann die Zeile
+    Reported Resource Changes. Ein Mitschnitt des Tabs liegt seit dem 3.
+    Dezember vor. Er kommt zusammen mit den neuen Jobnamen auf die Folie.
+  </aside>
+</section>
+
+<section>
+  <h1>Der Trainer mergt und startet den Apply.</h1>
+  <figure class="shot strip"><img src="img/ex6-main-pipeline.png" alt="Pipeline auf main im Test-GitLab, aus der früheren Pipeline-Version: validate:00:main, plan:00:main und checkov-plan:00:main sind erfolgreich; der Job apply:00 in der Stage apply wartet darauf, von Hand gestartet zu werden."></figure>
+  <div class="rows cols-3">
+    <div class="row">
+      <div class="title">Review</div>
+      <div class="text">Der ganze Diff wird gelesen, nicht nur der Plan.</div>
+    </div>
+    <div class="row">
+      <div class="title">Plan auf main</div>
+      <div class="text">Läuft erneut, jetzt mit Sperre auf dem State.</div>
+    </div>
+    <div class="row">
+      <div class="title">Apply von Hand</div>
+      <div class="text">Der Apply-Job wird vom Trainer gestartet.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    Im Kursprojekt mergt nur ein Maintainer nach main, in der Demo ist das
+    der Trainer. Das Review umfasst den ganzen Diff einschließlich der
+    CI-Konfiguration, nicht nur den Plan. Nach dem Merge prüft die Pipeline
+    auf main das Format, validiert, plant mit Sperre auf dem State, gibt
+    den Plan aus und prüft ihn. Der Job apply_terraform-00 wartet auf einen
+    Klick und wendet genau den gespeicherten Plan an. Der manuelle Job
+    force_release_lock_terraform-00 bleibt unberührt: Er gibt nur eine
+    Sperre frei, die ein abgebrochener Job hinterlassen hat. Danach zeigt
+    der Trainer die Plan-Zeile im Job plan_terraform-00 der Pipeline auf
+    main und den neuen Tag am VNet im Portal. Wer als Teilnehmer
+    apply_terraform-00 öffnet, liest, dass der Job eine manuelle Aktion
+    erfordert, für die das eigene Konto keinen Zugriff hat: Anwenden darf
+    nur der Trainer. Der Apply endet mit Apply complete! Resources: 0
+    added, 2 changed, 0 destroyed. Der Screenshot zeigt die Pipeline auf
+    main für Stack 00 im Testlauf vom 2. Dezember, mit den früheren
+    Jobnamen. Die Zeilen stammen aus dem Lauf vom 3. Dezember.
+  </aside>
+</section>

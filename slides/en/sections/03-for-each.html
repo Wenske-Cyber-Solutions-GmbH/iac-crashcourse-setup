@@ -1,0 +1,173 @@
+<!--
+  Block 3, first part (11:00 to 11:45): map and for_each, then
+  Exercise 3 "Add a subnet with for_each". The exercise folder is basics/03-for-each
+  in the course-labs repo; the commands run in start/. The step numbers on
+  the slides are the numbers in its README. The code and the counts follow
+  that README, run on 2026-12-03 with OpenTofu 1.13.10 as participant 00;
+  everything was destroyed afterwards. Slide text and speaker notes in
+  English.
+-->
+<section class="wcs-dark">
+  <h1>Exercise 3: Add a subnet with for_each.</h1>
+  <ol class="journey">
+    <li class="done"><div class="title">Exercise 1</div><div class="text">Run the workflow without Azure</div></li>
+    <li class="done"><div class="title">Exercise 2</div><div class="text">Create first resources in Azure</div></li>
+    <li class="now"><div class="title">Exercise 3</div><div class="text">Add a subnet with for_each</div><span class="status accent">Now</span></li>
+    <li><div class="title">Exercise 4</div><div class="text">Read real plans</div></li>
+    <li><div class="title">Exercise 5</div><div class="text">Use one module twice</div></li>
+    <li><div class="title">GitLab demo</div><div class="text">Change code through a merge request</div></li>
+  </ol>
+  <aside class="notes">
+    About 10 minutes of theory, then Exercise 3 for about 20 minutes and
+    Exercise 4 for about 15 minutes. Exercise 3 uses the sign-in from
+    Exercise 2. The Azure CLI keeps it on disk, so a new terminal needs no
+    new az login. If the plan stops with "Please run 'az login'", sign in
+    again. Exercise 4 needs no Azure.
+  </aside>
+</section>
+
+<section>
+  <h1>for_each creates one object per key.</h1>
+  <div class="rows cols-2">
+    <div class="row">
+      <div class="title">Map</div>
+      <div class="text">Keys with values. Each key is one subnet.</div>
+      <div class="snip"><code>app  = { address_prefix = "10.30.0.0/26" }
+data = { address_prefix = "10.30.0.64/26" }</code></div>
+    </div>
+    <div class="row">
+      <div class="title"><code>for_each</code></div>
+      <div class="text">Repeats the block once per key. <code>each.key</code> is the key.</div>
+      <div class="snip"><code>for_each = var.subnets
+name = "${module.naming.subnet.name}-${each.key}"</code></div>
+    </div>
+    <div class="row">
+      <div class="title">Address</div>
+      <div class="text">Each object carries its key. A new or removed key touches only its own objects.</div>
+      <div class="snip"><code>azurerm_subnet.this["app"]
+azurerm_subnet.this["data"]</code></div>
+    </div>
+    <div class="row">
+      <div class="title">Same key</div>
+      <div class="text">Links the subnet and the NSG of one key.</div>
+      <div class="snip"><code>subnet_id = azurerm_subnet.this[each.key].id</code></div>
+    </div>
+  </div>
+  <aside class="notes">
+    for_each repeats a block once per key of a map. In the exercise the
+    variable subnets is a map with two keys, app and data, each with an
+    address range. Inside the block each.key returns the key and each.value
+    the values; the key goes into the name, so the subnets are called
+    snet-ex3-07-app and snet-ex3-07-data.
+    Every object gets the key in its address: azurerm_subnet.this["app"]
+    and azurerm_subnet.this["data"]. The plan names each object by this
+    address. A new key brings only new addresses; the others stay as they
+    are. That is what Exercise 3 checks: after adding mgmt, the plan shows
+    only addresses with mgmt.
+    The NSGs and the links between subnet and NSG use the same map. The
+    link reads azurerm_subnet.this[each.key].id, so the subnet app gets the
+    NSG app and never the NSG of data. Because the link refers to subnet
+    and NSG, OpenTofu creates both first.
+    Removing a key removes only the objects of that key. With count the
+    objects are numbered instead, 0, 1, 2. Removing the middle entry moves
+    the next one up a number, and OpenTofu replaces it although nobody
+    touched it. That is why the course uses for_each with a map. Whoever
+    has time left in Exercise 3 removes the line data and sees it in the
+    plan: only addresses with data are destroyed.
+    Question to the group: "Where in your environment are there lists that
+    grow or shrink?"
+  </aside>
+</section>
+
+<section data-exercise="3">
+  <h1>Exercise 3 adds a subnet with one line.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Folder</div>
+        <div class="text"><code>basics/03-for-each/start</code></div>
+      </div>
+      <div class="row">
+        <div class="title">File</div>
+        <div class="text">The map <code>subnets</code> in <code>participant.auto.tfvars</code>.</div>
+      </div>
+      <div class="row">
+        <div class="title">Requirements</div>
+        <div class="text">OpenTofu, the Azure CLI, the values from the invitation.</div>
+      </div>
+    </div>
+    <div>
+<pre><code>subnets = {
+  app  = { address_prefix = "10.30.0.0/26" }
+  data = { address_prefix = "10.30.0.64/26" }
+  mgmt = { address_prefix = "10.30.0.128/26" }
+}</code></pre>
+      <p class="caption">The new line is mgmt. app and data stay as they are.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Exercise 3 takes about 20 minutes. The folder has a complete spoke
+    network: a VNet with the subnets app and data, one NSG per subnet and
+    the links between them. The participants first build it as it is, then
+    add the line mgmt to the map and look at the plan. It shows exactly the
+    three new objects for mgmt. app and data stay untouched. Copy the
+    values from Exercise 2 into participant.auto.tfvars. The address ranges
+    are the same for everyone. The networks are in separate resource groups
+    and not connected. For participant 07 the network is vnet-ex3-07, with
+    the subnets snet-ex3-07-app, -data and -mgmt.
+  </aside>
+</section>
+
+<section>
+  <h1>Two subnets first, then a plan for mgmt.</h1>
+  <div class="steps">
+    <div class="head">Step</div><div class="head">In <code>basics/03-for-each/start</code></div><div class="head">Result</div>
+    <div class="n">2</div>
+    <div class="do">Fill in <code>participant.auto.tfvars</code>. Leave the map as it is.</div>
+    <div class="see"><span class="say">The same three values as in Exercise 2.</span></div>
+    <div class="n">3</div>
+    <div class="do"><code>tofu init</code></div>
+    <div class="see"><code>OpenTofu has been successfully initialized!</code></div>
+    <div class="n">4</div>
+    <div class="do"><code>tofu apply</code>, check the plan, confirm with <code>yes</code></div>
+    <div class="see"><code>Apply complete! Resources: 9 added, 0 changed, 0 destroyed.</code><span class="also">Seven resources in Azure, two helpers.</span></div>
+    <div class="n">5–6</div>
+    <div class="do">Add the line <code>mgmt</code> to the map. Then <code>tofu plan</code></div>
+    <div class="see"><code>azurerm_subnet.this["mgmt"] will be created</code><code>Plan: 3 to add, 0 to change, 0 to destroy.</code></div>
+  </div>
+  <aside class="notes">
+    The numbers are the steps in the README. Step 1 is the change into the
+    folder, named in the table head. Step 2: the values from the
+    invitation, the map subnets stays as it is. Step 4 builds the VNet, two
+    subnets, two NSGs and two links. Together with the two helpers of the
+    naming module that makes 9. The apply takes one to two minutes. Steps 5
+    and 6: the plan shows the subnet, the NSG and the link for mgmt, all
+    three with the key mgmt in the address. Nothing else changes. Ask the
+    group to find the three addresses in the plan.
+    The lines follow the README, run on 3 December with OpenTofu 1.13.10
+    as participant 00.
+  </aside>
+</section>
+
+<section>
+  <h1>Then mgmt is added and all is deleted.</h1>
+  <div class="steps">
+    <div class="head">Step</div><div class="head">In <code>basics/03-for-each/start</code></div><div class="head">Result</div>
+    <div class="n">7–8</div>
+    <div class="do"><code>tofu apply</code>, confirm with <code>yes</code></div>
+    <div class="see"><code>Apply complete! Resources: 3 added, 0 changed, 0 destroyed.</code><span class="also">The portal shows three subnets.</span></div>
+    <div class="n">9</div>
+    <div class="do"><code>tofu destroy</code>, confirm with <code>yes</code></div>
+    <div class="see"><code>Destroy complete! Resources: 12 destroyed.</code><span class="also">The resource group stays.</span></div>
+  </div>
+  <aside class="notes">
+    Step 7 adds the three objects for mgmt. In step 8 the portal shows
+    vnet-ex3-07 with three subnets. Step 9 deletes everything this code
+    manages: nine from step 4 and three from step 7. Whoever has time left
+    removes the line data from the map before the destroy and looks at the
+    plan: only the three objects of data go. That is the difference to
+    count, which numbers the instances and moves them up.
+    The lines follow the README, run on 3 December with OpenTofu 1.13.10
+    as participant 00.
+  </aside>
+</section>

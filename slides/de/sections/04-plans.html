@@ -1,0 +1,242 @@
+<!--
+  Block 3, second part (11:45 to 12:00): Exercise 4 "Read
+  real plans". Five real plans from the test run of 2026-12-02 (participant 00),
+  _review/screenshots/t4 to t8: subscription IDs were replaced in the
+  captures, resource IDs are shortened here, long bodies are cut. No line
+  is invented. Lines are only left out. The exercise folder is
+  basics/04-reading-plans in the course-labs repo.
+  Slide text and speaker notes in German.
+-->
+<section>
+  <h1>Vier Stellen im Plan verdienen einen Blick.</h1>
+<pre class="plan"><code>  # azurerm_network_security_group.lab1 must be replaced
+-/+ resource "azurerm_network_security_group" "lab1" {<span class="mark">2</span>
+      ~ name                = "nsg-lab1-00" -> "nsg-lab1x-00" # forces replacement<span class="mark">3</span>
+    }
+
+Plan: 2 to add, 0 to change, 2 to destroy.<span class="mark">1</span></code></pre>
+<pre class="plan"><code>  # azurerm_virtual_network.this has moved to module.spoke["nonprod"].azurerm_virtual_network.this<span class="mark">4</span></code></pre>
+  <div class="rows cols-4">
+    <div class="row">
+      <div class="title"><span class="mark">1</span>Letzte Zeile</div>
+      <div class="text">Passen die Zahlen?</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">2</span><code>-/+</code> und <code>-</code></div>
+      <div class="text">Was verschwindet?</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">3</span>Ursache</div>
+      <div class="text">Erzwingt das Ersetzen.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">4</span><code>has moved</code></div>
+      <div class="text">Ändert nur den State.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    Die Lesehilfe für Übung 4, vor dem ersten Plan. Die Nummern in den
+    Ausschnitten zeigen auf die vier Stellen. Die Ausschnitte stammen aus
+    Plan 3 und Plan 5 der Übung. Die vier Prüfungen dauern weniger als eine
+    Minute und fangen die meisten Überraschungen ab. Zuerst die letzte
+    Zeile: Die Zahlen sollten zur gemachten Änderung passen. Zeigt eine
+    Tag-Änderung 2 to destroy, ist das ein Warnsignal. Dann jedes -/+ und
+    -: Was verschwindet, und was verweist darauf? (known after apply)
+    kennzeichnet einen Wert, den erst Azure setzt, etwa die ID eines neuen
+    Objekts. Dann das Attribut mit „forces replacement“. Oft lässt sich das
+    Ersetzen mit einem anderen Wert vermeiden. Zuletzt has moved: Das kommt
+    von einem moved-Block im Code, mit der alten Adresse unter from und der
+    neuen unter to. Ein Umzug ändert nur den State, und der Plan eines
+    reinen Umzugs endet mit 0 to destroy. Dieselben Prüfungen gelten für
+    den Plan im Merge Request, wie in der GitLab-Demo.
+  </aside>
+</section>
+
+<section data-exercise="4">
+  <h1>Plan 1 von 5: Alles ist neu.</h1>
+  <div class="rows cols-2 code-left">
+    <div>
+<pre class="plan read"><code>  # azurerm_network_security_group.lab1 will be created
+  + resource "azurerm_network_security_group" "lab1" {
+      + location            = "swedencentral"
+      + name                = "nsg-lab1-00"
+      + resource_group_name = "rg-course-00"
+    }
+
+  # azurerm_route_table.lab1 will be created
+  # module.naming.random_string.first_letter will be created
+  # module.naming.random_string.main will be created
+
+Plan: 4 to add, 0 to change, 0 to destroy.</code></pre>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title">Übung 4</div>
+        <div class="text">Echte Pläne lesen: fünf Stück, zu zweit. Ohne Azure, ohne Kommandos.</div>
+      </div>
+      <div class="row">
+        <div class="title">Zwei Fragen</div>
+        <div class="text">Was passiert in Azure? Freigeben oder nicht?</div>
+      </div>
+      <div class="row">
+        <div class="title">Ordner</div>
+        <div class="text"><code>basics/04-reading-plans</code>, eine Datei pro Plan.</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    Die Pläne stammen aus dem Testlauf vom 2. Dezember. Gezeigt ist nur der
+    Inhalt der ersten Ressource. Übung 4 dauert etwa 15 Minuten und braucht
+    kein Azure. Die fünf Pläne stammen aus dem Testlauf am 2. Dezember mit
+    Teilnehmer 00. IDs sind ersetzt oder gekürzt, lange Teile
+    abgeschnitten. Jedes Paar liest einen Plan, jeweils etwa drei Minuten,
+    sagt, was in Azure passieren würde, und entscheidet, ob es ihn
+    freigibt. Nach den fünf Plänen vergleicht die Gruppe die Antworten. Die
+    Antworten liegen auch im Ordner, in solution/answers.md. Der
+    Drift-Plan ist nicht unter den fünf, den zeigt der Trainer in der Demo
+    vor dem Mittagessen. Plan 1 ist Mitschnitt t4, der erste Plan des
+    Testlaufs. Erwartete Antwort: Vier Objekte werden angelegt. Zwei davon
+    liegen in Azure, die NSG und die Routentabelle. Die anderen beiden sind
+    random_string-Hilfsressourcen des Naming-Moduls und existieren nur im
+    State. Geändert oder gelöscht wird nichts. Freigeben, wenn der Ordner
+    neu ist und die Namen stimmen.
+  </aside>
+</section>
+
+<section>
+  <h1>Plan 2 von 5: Ein Tag-Wert ändert sich.</h1>
+<pre class="plan read"><code>  # azurerm_network_security_group.lab1 will be updated in-place
+  ~ resource "azurerm_network_security_group" "lab1" {
+        name                = "nsg-lab1-00"
+      ~ tags                = {
+          ~ "course"      = "iac-crash-course" -> "iac-crash-course-test"
+            "managed_by"  = "opentofu"
+            "participant" = "00"
+        }
+        # (3 unchanged attributes hidden)
+    }
+
+  # azurerm_route_table.lab1 will be updated in-place
+
+Plan: 0 to add, 2 to change, 0 to destroy.</code></pre>
+  <aside class="notes">
+    Aus dem Testlauf, gekürzt: Die ID-Zeile fehlt. Mitschnitt t5.
+    Erwartete Antwort: Der Tag course ändert sich an beiden Ressourcen, an
+    der NSG und an der Routentabelle. Beide bleiben bestehen, mit denselben
+    IDs. Angelegt oder gelöscht wird nichts. Freigeben, wenn der neue Wert
+    gewollt ist. Hinweisen auf die Tilde vor der Ressource und vor der
+    geänderten Zeile sowie auf den Pfeil vom alten zum neuen Wert.
+  </aside>
+</section>
+
+<section>
+  <h1>Plan 3 von 5: Der Name ändert sich.</h1>
+<pre class="plan read"><code>  # azurerm_network_security_group.lab1 must be replaced
+-/+ resource "azurerm_network_security_group" "lab1" {
+      ~ id                  = ".../networkSecurityGroups/nsg-lab1-00" -> (known after apply)
+      ~ name                = "nsg-lab1-00" -> "nsg-lab1x-00" # forces replacement
+      ~ security_rule       = [] -> (known after apply)
+        # (2 unchanged attributes hidden)
+    }
+
+  # azurerm_route_table.lab1 must be replaced
+
+Plan: 2 to add, 0 to change, 2 to destroy.</code></pre>
+  <aside class="notes">
+    Aus dem Testlauf, gekürzt: Die Tags fehlen. Mitschnitt t6. Erwartete
+    Antwort: Beide Ressourcen werden gelöscht und neu angelegt, weil sich
+    ihre Namen ändern. Die Zeile „forces replacement“ nennt die Ursache. Es
+    entstehen neue IDs, und alles, was auf die alten IDs verweist, verliert
+    seine Verbindung, zum Beispiel ein Subnetz, das mit der NSG verknüpft
+    ist. Anhalten und prüfen. Nur freigeben, wenn der neue Name gewollt ist
+    und nichts von den Ressourcen abhängt. Im Testlauf wurde dieser Plan
+    nicht angewendet.
+  </aside>
+</section>
+
+<section>
+  <h1>Plan 4 von 5: Es wird aufgeräumt.</h1>
+<pre class="plan read"><code>Plan: 0 to add, 0 to change, 4 to destroy.
+
+Changes to Outputs:
+  - nsg_id         = ".../networkSecurityGroups/nsg-lab1-00" -> null
+  - route_table_id = ".../routeTables/route-lab1-00" -> null
+
+Do you really want to destroy all resources?
+  OpenTofu will destroy all your managed infrastructure, as shown above.
+  There is no undo. Only 'yes' will be accepted to confirm.
+
+  Enter a value:</code></pre>
+  <aside class="notes">
+    Aus dem Testlauf, gekürzt: Die Ressourcenzeilen darüber fehlen.
+    Mitschnitt t7, das Ende von tofu destroy. Erwartete Antwort: Alle vier
+    Objekte dieses Codes werden gelöscht, die NSG, die Routentabelle und
+    die beiden Hilfsressourcen. Die Outputs verschwinden mit ihnen. Die
+    Ressourcengruppe bleibt, weil der Code sie nur liest. Anhalten und
+    prüfen. Nur freigeben, wenn niemand die Ressourcen mehr nutzt.
+    Hinweisen auf den Satz „There is no undo“ und darauf, dass nur das Wort
+    yes zählt.
+  </aside>
+</section>
+
+<section>
+  <h1>Plan 5 von 5: Der Code ist umgezogen, prod kommt dazu.</h1>
+<pre class="plan read"><code>  # azurerm_subnet.this["app"] has moved to module.spoke["nonprod"].azurerm_subnet.this["app"]
+  # azurerm_subnet.this["data"] has moved to module.spoke["nonprod"].azurerm_subnet.this["data"]
+  # azurerm_virtual_network.this has moved to module.spoke["nonprod"].azurerm_virtual_network.this
+
+  # module.spoke["prod"].azurerm_subnet.this["app"] will be created
+  # module.spoke["prod"].azurerm_subnet.this["data"] will be created
+  # module.spoke["prod"].azurerm_virtual_network.this will be created
+  + resource "azurerm_virtual_network" "this" {
+      + name                           = "vnet-spoke-prod-00"
+    }
+
+Plan: 9 to add, 0 to change, 0 to destroy.</code></pre>
+  <p class="caption">Gekürzt: 6 von 18 Ressourcenzeilen sind zu sehen.</p>
+  <aside class="notes">
+    Mitschnitt t8 aus dem Testlauf vom 2. Dezember. Erwartete Antwort: Neun
+    Objekte ziehen in das Modul um, darunter VNet und Subnetze von nonprod.
+    „has moved“ ändert nur die Adresse im State, in Azure wird nichts
+    angefasst. Für prod werden neun Objekte neu angelegt: sieben in Azure
+    und zwei Hilfsressourcen. Gelöscht wird nichts. Freigeben, wenn prod
+    gewollt ist. Ohne die moved-Blöcke würde derselbe Plan nonprod löschen
+    und neu anlegen. Ein moved-Block nennt die alte Adresse unter from und
+    die neue unter to, hier für das VNet from =
+    azurerm_virtual_network.this und to =
+    module.spoke["nonprod"].azurerm_virtual_network.this. Eine Umbenennung
+    im selben Ordner funktioniert genauso. Im Testlauf ergab das Umbenennen
+    des VNets von spoke in this mit einem moved-Block den Plan 0 to add, 0
+    to change, 0 to destroy (Mitschnitt t3). Die moved-Blöcke bleiben im
+    Code. Sie helfen jedem anderen State, der noch die alte Adresse hat.
+  </aside>
+</section>
+
+<section>
+  <h1>Zwei der fünf Pläne löschen etwas.</h1>
+  <div class="steps verdicts">
+    <div class="head">Plan</div><div class="head">Was passiert</div><div class="head">Entscheidung</div>
+    <div class="n">1</div>
+    <div class="do">Legt NSG, Routentabelle und zwei Hilfsressourcen an.</div>
+    <div class="see"><span class="say">Freigeben, wenn der Ordner neu ist.</span></div>
+    <div class="n">2</div>
+    <div class="do">Ändert einen Tag an beiden. Nichts wird ersetzt.</div>
+    <div class="see"><span class="say">Freigeben.</span></div>
+    <div class="n">3</div>
+    <div class="do">Ersetzt beide, weil sich der Name ändert. Neue IDs.</div>
+    <div class="see"><span class="status accent">Genau prüfen</span></div>
+    <div class="n">4</div>
+    <div class="do">Löscht alle vier. Die Ressourcengruppe bleibt.</div>
+    <div class="see"><span class="status accent">Genau prüfen</span></div>
+    <div class="n">5</div>
+    <div class="do">Verschiebt neun Einträge, legt neun für prod an.</div>
+    <div class="see"><span class="say">Freigeben, wenn prod gewollt ist.</span></div>
+  </div>
+  <aside class="notes">
+    Die Antworten, eine Zeile pro Plan. Plan 3 und 4 löschen Ressourcen in
+    Azure. Plan 3 zeigt das mit -/+ und „must be replaced“, Plan 4 mit „to
+    destroy“ und der Rückfrage vor dem destroy. Plan 5 sieht groß aus,
+    löscht aber nichts: has moved ändert nur die Adresse im State. Fragen
+    Sie die Paare, wo sie anders entschieden haben und warum.
+  </aside>
+</section>

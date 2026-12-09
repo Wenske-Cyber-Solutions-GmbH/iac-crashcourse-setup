@@ -1,0 +1,167 @@
+<!--
+  Block 5 (13:15 to 14:10): modules, then Exercise 5 "Use one
+  module twice". The exercise folder is basics/05-module in the course-labs
+  repo; the commands run in start/. The module call is copied from
+  start/main.tf. The step numbers on the slides are the numbers in its
+  README. The counts follow that README, run on 2026-12-03 with OpenTofu
+  1.13.10 as participant 00; everything was destroyed afterwards. Slide
+  text and speaker notes in German.
+-->
+<section class="wcs-dark">
+  <h1>Übung 5: Ein Modul wird zweimal genutzt.</h1>
+  <ol class="journey">
+    <li class="done"><div class="title">Übung 1</div><div class="text">Ablauf ohne Azure</div></li>
+    <li class="done"><div class="title">Übung 2</div><div class="text">Erste Ressourcen in Azure</div></li>
+    <li class="done"><div class="title">Übung 3</div><div class="text">Subnetz mit for_each</div></li>
+    <li class="done"><div class="title">Übung 4</div><div class="text">Echte Pläne lesen</div></li>
+    <li class="now"><div class="title">Übung 5</div><div class="text">Ein Modul, zweimal genutzt</div><span class="status accent">Jetzt</span></li>
+    <li><div class="title">GitLab-Demo</div><div class="text">Änderung per Merge Request</div></li>
+  </ol>
+  <aside class="notes">
+    Rund 20 Minuten Theorie, dann Übung 5 mit etwa 25 Minuten. Aus dem
+    Spoke-Netz von Übung 3 wird ein Modul. Prod braucht dasselbe Netz wie
+    nonprod, nur mit einem anderen Adressbereich. Statt alle Ressourcen zu
+    kopieren, ruft der Code das Modul zweimal auf.
+  </aside>
+</section>
+
+<section>
+  <h1>Ein Modul ist ein Ordner mit Code, der mit Eingabewerten aufgerufen wird.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Root-Modul</div>
+        <div class="text">Hier läuft <code>tofu plan</code>. Es hält den State.</div>
+      </div>
+      <div class="row">
+        <div class="title">Child-Modul</div>
+        <div class="text">Der Ordner, den ein module-Block aufruft. Ohne eigenen State.</div>
+      </div>
+      <div class="row">
+        <div class="title">Eingaben und Ausgaben</div>
+        <div class="text">In <code>variables.tf</code> und <code>outputs.tf</code> des Moduls.</div>
+      </div>
+    </div>
+    <div>
+<pre><code>module "spoke_nonprod" {
+  source              = "./modules/spoke"
+  environment         = "nonprod"
+  address_space       = ["10.30.0.0/24"]
+  participant         = var.participant
+  resource_group_name = var.resource_group_name
+}</code></pre>
+      <p class="caption">Adresse des VNets: module.spoke_nonprod.azurerm_virtual_network.this</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Jeder Ordner mit .tf-Dateien ist ein Modul. Das Root-Modul ist der
+    Ordner, in dem tofu plan läuft. Dort stehen der Provider, gegebenenfalls
+    das Backend und der eine State. Ein Child-Modul ist ein Ordner, den ein
+    module-Block aufruft, hier ./modules/spoke. Es hat keinen eigenen State:
+    Seine Ressourcen landen im State des Root-Moduls, mit einem Präfix in
+    der Adresse. Die Eingaben sind die Werte, die das Modul erwartet, etwa
+    die Umgebung und der Adressbereich. Sie werden in
+    modules/spoke/variables.tf deklariert und im module-Block gesetzt. Was
+    ein Modul zurückgibt, steht in modules/spoke/outputs.tf; das
+    Spoke-Modul gibt vnet_name zurück, und das Root-Modul liest den Wert als
+    module.spoke_nonprod.vnet_name. Jeder neue module-Block braucht vor dem
+    Plan ein tofu init, Schritt 6 der Übung. Innen baut das Modul das VNet,
+    die Subnetze, eine NSG pro Subnetz und die Verknüpfungen, und es ruft
+    das Naming-Modul auf. Auch das Naming-Modul aus Übung 2 ist ein
+    Child-Modul, nur aus der Registry statt aus einem Ordner. Frage in die
+    Runde: „Welche Teile Ihrer Umgebung wiederholen sich heute mit kleinen
+    Unterschieden?“
+  </aside>
+</section>
+
+<section data-exercise="5">
+  <h1>In Übung 5 wird der Modulaufruf kopiert und für prod in zwei Werten geändert.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Ordner</div>
+        <div class="text"><code>basics/05-module/start</code></div>
+      </div>
+      <div class="row">
+        <div class="title">Datei</div>
+        <div class="text"><code>main.tf</code>. Hier kommt der Aufruf für prod hin.</div>
+      </div>
+      <div class="row">
+        <div class="title">Voraussetzungen</div>
+        <div class="text">OpenTofu, die Azure CLI, die Werte aus der Einladung.</div>
+      </div>
+    </div>
+    <div>
+<pre class="plan"><code>module "spoke_prod" {
+  source              = "./modules/spoke"
+  environment         = "prod"
+  address_space       = ["10.31.0.0/24"]
+  participant         = var.participant
+  resource_group_name = var.resource_group_name
+}</code></pre>
+      <p class="caption">Die Kopie für prod: neuer Blockname, zwei geänderte Werte.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Übung 5 dauert etwa 25 Minuten. Im Ordner liegen das Modul spoke unter
+    modules/spoke und eine main.tf, die es einmal aufruft, für nonprod. Die
+    Teilnehmenden kopieren den Aufruf, nennen den Block spoke_prod und
+    ändern zwei Werte: die Umgebung auf prod und den Adressbereich auf
+    10.31.0.0/24. Der Modulcode bleibt unberührt. Für Teilnehmer 07 heißen
+    die beiden Netze vnet-ex5-nonprod-07 und vnet-ex5-prod-07.
+  </aside>
+</section>
+
+<section>
+  <h1>Erst entsteht nonprod, dann ein Plan für prod.</h1>
+  <div class="steps">
+    <div class="head">Schritt</div><div class="head">In <code>basics/05-module/start</code></div><div class="head">Ergebnis</div>
+    <div class="n">2–4</div>
+    <div class="do"><code>participant.auto.tfvars</code> ausfüllen, dann <code>tofu init</code>, <code>tofu apply</code> und <code>yes</code></div>
+    <div class="see"><code>Apply complete! Resources: 9 added, 0 changed, 0 destroyed.</code></div>
+    <div class="n">5–6</div>
+    <div class="do">Block <code>spoke_nonprod</code> wie auf der vorigen Folie kopieren, dann <code>tofu init</code></div>
+    <div class="see"><code>OpenTofu has been successfully initialized!</code><span class="also">Ein neuer Modulaufruf braucht init.</span></div>
+    <div class="n">7</div>
+    <div class="do"><code>tofu plan</code></div>
+    <div class="see"><code>module.spoke_prod.azurerm_virtual_network.this will be created</code><code>Plan: 9 to add, 0 to change, 0 to destroy.</code></div>
+  </div>
+  <aside class="notes">
+    Die Nummern sind die Schritte der README. Schritt 1 ist der Wechsel in
+    den Ordner, der im Tabellenkopf steht. Schritt 2 bis 4: die Werte aus
+    der Einladung, danach bauen init und apply den Spoke für nonprod:
+    sieben Ressourcen in Azure und die beiden Hilfsressourcen des
+    Naming-Moduls im Modul. Schritt 5 und 6: Jeden neuen Modulaufruf muss
+    OpenTofu mit init registrieren, auch bei einem lokalen Ordner. Wer das
+    vergisst, bekommt beim Plan „Error: Module not installed“ mit dem
+    Hinweis, tofu init auszuführen. Schritt 7: Der Plan legt neun Objekte
+    an, alle mit dem Präfix module.spoke_prod. An nonprod ändert sich
+    nichts. Lassen Sie die Gruppe prüfen, ob der Plan 0 to change und 0 to
+    destroy zeigt. Ein Plan mit 9 to destroy heißt, dass der Block
+    umbenannt statt kopiert wurde: nicht freigeben. Die Zeilen folgen der
+    README, ausgeführt am 3. Dezember mit OpenTofu 1.13.10 als Teilnehmer
+    00.
+  </aside>
+</section>
+
+<section>
+  <h1>Danach wird prod gebaut, und beide werden gelöscht.</h1>
+  <div class="steps">
+    <div class="head">Schritt</div><div class="head">In <code>basics/05-module/start</code></div><div class="head">Ergebnis</div>
+    <div class="n">8–9</div>
+    <div class="do"><code>tofu apply</code>, mit <code>yes</code> bestätigen</div>
+    <div class="see"><code>Apply complete! Resources: 9 added, 0 changed, 0 destroyed.</code><span class="also">Das Portal zeigt zwei VNets.</span></div>
+    <div class="n">10</div>
+    <div class="do"><code>tofu destroy</code>, mit <code>yes</code> bestätigen</div>
+    <div class="see"><code>Destroy complete! Resources: 18 destroyed.</code><span class="also">Die Ressourcengruppe bleibt bestehen.</span></div>
+  </div>
+  <aside class="notes">
+    Schritt 8 baut den Spoke für prod neben nonprod: ein weiteres VNet mit
+    dem Adressbereich 10.31.0.0/24. In Schritt 9 zeigt das Portal
+    vnet-ex5-nonprod-07 und vnet-ex5-prod-07. Schritt 10 löscht beide
+    Spokes, jeweils neun Objekte. Wer Zeit übrig hat, führt vor dem destroy
+    tofu state list aus und vergleicht die Adressen der beiden Aufrufe. Die
+    Zeilen folgen der README, ausgeführt am 3. Dezember mit OpenTofu
+    1.13.10 als Teilnehmer 00.
+  </aside>
+</section>

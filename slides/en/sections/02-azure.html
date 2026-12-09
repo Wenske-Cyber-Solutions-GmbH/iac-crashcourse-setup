@@ -1,0 +1,271 @@
+<!--
+  Block 2 (10:05 to 10:45): provider, data source, module and
+  variable, then Exercise 2 "Create first resources in Azure". The exercise folder
+  is basics/02-first-resources in the course-labs repo; the commands run in
+  start/. The step numbers on the slides are the numbers in its README.
+  The code and the output lines follow that README, run on 2026-12-03 with
+  OpenTofu 1.13.10 as participant 00; everything was destroyed afterwards.
+  Slide text and speaker notes in English.
+-->
+<section class="wcs-dark">
+  <h1>Exercise 2: Create first resources in Azure.</h1>
+  <ol class="journey">
+    <li class="done"><div class="title">Exercise 1</div><div class="text">Run the workflow without Azure</div></li>
+    <li class="now"><div class="title">Exercise 2</div><div class="text">Create first resources in Azure</div><span class="status accent">Now</span></li>
+    <li><div class="title">Exercise 3</div><div class="text">Add a subnet with for_each</div></li>
+    <li><div class="title">Exercise 4</div><div class="text">Read real plans</div></li>
+    <li><div class="title">Exercise 5</div><div class="text">Use one module twice</div></li>
+    <li><div class="title">GitLab demo</div><div class="text">Change code through a merge request</div></li>
+  </ol>
+  <aside class="notes">
+    About 15 minutes of theory, then Exercise 2 for about 20 minutes. The
+    workflow is the same as in Exercise 1. New is that the resources now
+    exist in Azure, and that OpenTofu needs a provider and a sign-in for
+    that. Before the exercise everyone needs the three values from the
+    invitation: subscription ID, name of the resource group and the
+    two-digit participant number.
+  </aside>
+</section>
+
+<section>
+  <h1>Working with Azure adds three new terms.</h1>
+  <div class="rows defs">
+    <div class="row">
+      <div><div class="title">Provider</div><div class="text">The plugin that talks to the Azure API. It uses the sign-in of <code>az login</code>.</div></div>
+      <div class="snip"><code>provider "azurerm" {
+  features {}
+  subscription_id = var.subscription_id
+}</code></div>
+    </div>
+    <div class="row">
+      <div><div class="title">Data source</div><div class="text">Reads what exists. OpenTofu does not manage it.</div></div>
+      <div class="snip"><code>data "azurerm_resource_group" "lab" {
+  name = var.resource_group_name
+}</code></div>
+    </div>
+    <div class="row">
+      <div><div class="title">Module</div><div class="text">A folder of code that other code calls. <code>tofu init</code> downloads it.</div></div>
+      <div class="snip"><code>module "naming" {
+  source  = "Azure/naming/azurerm"
+  version = "~> 0.4"
+}</code></div>
+    </div>
+  </div>
+  <aside class="notes">
+    A provider is the plugin that talks to an API. For Azure it is azurerm,
+    and there are providers for Entra ID, GitLab and many other systems.
+    tofu init downloads it and notes the exact version in the lock file
+    .terraform.lock.hcl. The terraform block at the top of main.tf pins it
+    with version = "~> 4.81": any 4.x from 4.81 on, never 5. The
+    provider uses the sign-in of az login and the subscription from the
+    variable subscription_id. In Exercise 2 the provider is already set up. A
+    data source reads an object that exists and that OpenTofu does not
+    manage. The course creates the resource groups in advance, and the
+    participants have Contributor rights on them. The code reads the group
+    as a data source, and a destroy does not delete it. A module is a folder
+    of code with inputs and outputs that other code calls.
+    Exercise 2 calls the naming module from the public registry. It works
+    out the names of the resources. Exercise 5 shows a module of our own.
+    The three blocks are shortened from start/main.tf of Exercise 2. There
+    the provider block also sets the subscription ID, and the module call
+    sets the suffix for the names: ex2 and the participant number.
+  </aside>
+</section>
+
+<section>
+  <h1>OpenTofu only reads the resource group.</h1>
+  <div class="rows cols-2 code-left">
+    <div>
+<pre><code>data "azurerm_resource_group" "lab" {
+  name = var.resource_group_name
+}
+
+resource "azurerm_route_table" "ex2" {
+  name                = module.naming.route_table.name<span class="mark">2</span>
+  location            = data.azurerm_resource_group.lab.location<span class="mark">1</span>
+  resource_group_name = data.azurerm_resource_group.lab.name
+}</code></pre>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title"><span class="mark">1</span>Reference</div>
+        <div class="text">Reads a value of another block.</div>
+      </div>
+      <div class="row">
+        <div class="title"><span class="mark">2</span>Module</div>
+        <div class="text">Works out the name.</div>
+      </div>
+      <div class="row">
+        <div class="title">Order</div>
+        <div class="text">Read first, then create.</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    These blocks are in start/main.tf of Exercise 2, there with the line
+    tags as well. Type and name make up the address:
+    azurerm_route_table.ex2 and data.azurerm_resource_group.lab. Under
+    this address OpenTofu puts the resource on its inventory list, the
+    state. The references to data.azurerm_resource_group.lab define the
+    order: read first, then create. The code contains no order of its own.
+    The name comes from the naming module, nobody types it by hand: for
+    participant 07 it is route-ex2-07.
+    Question to the group: "What would have to change if the code were to
+    create the group itself?"
+  </aside>
+</section>
+
+<section>
+  <h1>A variable is an input, and participant.auto.tfvars holds its value.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Variable</div>
+        <div class="text">An input, declared in <code>variables.tf</code> and read as <code>var.participant</code>. A wrong value stops the plan.</div>
+      </div>
+<pre><code>variable "participant" {
+  type = string
+}</code></pre>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title"><code>participant.auto.tfvars</code></div>
+        <div class="text">Holds the values of each participant. OpenTofu reads it automatically.</div>
+      </div>
+<pre><code>participant         = "07"
+resource_group_name = "rg-course-07"</code></pre>
+    </div>
+  </div>
+  <aside class="notes">
+    A variable is an input from outside the code. The file variables.tf
+    declares it, with a type and often a rule that checks the value. In
+    the code you read it as var.participant. The values come from a file.
+    OpenTofu reads terraform.tfvars and every file with the ending
+    .auto.tfvars in the folder by itself. The commands need no -var-file
+    for it. In the exercises the file is called participant.auto.tfvars. It
+    holds three values from the invitation: the subscription ID, the name of
+    the resource group and the participant number. The example shows
+    participant 07. Everyone uses their own number. Wrong values stop at
+    the plan, with the message of the validation rule.
+  </aside>
+</section>
+
+<section data-exercise="2">
+  <h1>In Exercise 2 the code is complete except for the tag owner.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title">Folder</div>
+        <div class="text"><code>basics/02-first-resources/start</code></div>
+      </div>
+      <div class="row">
+        <div class="title">Files</div>
+        <div class="text"><code>participant.auto.tfvars</code> and <code>main.tf</code>.</div>
+      </div>
+      <div class="row">
+        <div class="title">Requirements</div>
+        <div class="text">OpenTofu, the Azure CLI, the values from the invitation.</div>
+      </div>
+    </div>
+    <div>
+<pre><code>tags = {
+  managed_by  = "opentofu"
+  course      = "iac-crash-course"
+  participant = var.participant
+  owner       = ""
+}</code></pre>
+      <p class="caption">The gap in main.tf. Both resources use local.tags.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Exercise 2 takes about 20 minutes. Everyone works in their own resource
+    group. main.tf is complete: the naming module, the data source for the
+    resource group, an NSG, a route table and the tags. One tag is empty,
+    owner. The tags are a local value: named once in the block locals and
+    used by the NSG and the route table as local.tags. That is why one
+    changed owner later gives 2 to change. A local is not an input: nobody
+    sets it from outside. The participants fill owner with their participant number, for
+    example course-07. No personal names in tags. The values from the
+    invitation go into participant.auto.tfvars. The names come from the
+    naming module: nsg-ex2-07 and route-ex2-07 for participant 07.
+  </aside>
+</section>
+
+<section>
+  <h1>The sign-in and the values come first.</h1>
+  <div class="steps">
+    <div class="head">Step</div><div class="head">In <code>basics/02-first-resources/start</code></div><div class="head">Result</div>
+    <div class="n">1</div>
+    <div class="do"><code>az login</code></div>
+    <div class="see"><span class="say">The sign-in in the browser, with MFA.</span></div>
+    <div class="n">3–4</div>
+    <div class="do">Fill in <code>participant.auto.tfvars</code>. In <code>main.tf</code>, set <code>owner = "course-07"</code> with the participant number.</div>
+    <div class="see"><span class="say">No output. The plan checks the values later.</span></div>
+    <div class="n">5</div>
+    <div class="do"><code>tofu init</code></div>
+    <div class="see"><code>OpenTofu has been successfully initialized!</code><span class="also">The folder .terraform appears.</span></div>
+  </div>
+  <aside class="notes">
+    The numbers are the steps in the README. Step 1: az login opens the
+    browser for the sign-in with MFA. Guests with their company account
+    add the option tenant with the ID of the sandbox, as in setup/README.md.
+    If the account has several subscriptions, choose the course
+    subscription. Step 2 is the change into the folder, named in the table
+    head. Steps 3 and 4: the three values from the invitation, and the tag
+    owner with the participant number. Step 5: init downloads the azurerm
+    provider and the naming module into the folder .terraform. That takes
+    a moment. It also writes the lock file .terraform.lock.hcl with the
+    exact provider version.
+    The lines follow the README, run on 3 December with OpenTofu 1.13.10
+    as participant 00.
+  </aside>
+</section>
+
+<section>
+  <h1>Then OpenTofu creates the NSG and the route table.</h1>
+  <div class="steps">
+    <div class="head">Step</div><div class="head">In <code>basics/02-first-resources/start</code></div><div class="head">Result</div>
+    <div class="n">6</div>
+    <div class="do"><code>tofu plan</code></div>
+    <div class="see"><code>Plan: 4 to add, 0 to change, 0 to destroy.</code><span class="also">Two of the four are helpers of the naming module.</span></div>
+    <div class="n">7</div>
+    <div class="do"><code>tofu apply</code>, confirm with <code>yes</code></div>
+    <div class="see"><code>Apply complete! Resources: 4 added, 0 changed, 0 destroyed.</code></div>
+    <div class="n">8</div>
+    <div class="do">Open the resource group in the portal.</div>
+    <div class="see"><span class="say">nsg-ex2-07 and route-ex2-07, each with the tag owner.</span></div>
+  </div>
+  <aside class="notes">
+    Step 6: 4 to add. Two of them are the NSG and the route table. The
+    other two are random_string resources of the naming module. They exist
+    only in the state, not in Azure. Step 7: the apply takes less than a
+    minute. Step 8: the portal shows what the code describes, with the
+    tags. The names on the slide are those of participant 07.
+    The lines follow the README, run on 3 December with OpenTofu 1.13.10
+    as participant 00.
+  </aside>
+</section>
+
+<section>
+  <h1>Last, a tag changes and both are deleted.</h1>
+  <div class="steps">
+    <div class="head">Step</div><div class="head">In <code>basics/02-first-resources/start</code></div><div class="head">Result</div>
+    <div class="n">9–10</div>
+    <div class="do">In <code>main.tf</code>, change the value of <code>owner</code>. Then <code>tofu plan</code></div>
+    <div class="see"><code>~ update in-place</code><code>Plan: 0 to add, 2 to change, 0 to destroy.</code></div>
+    <div class="n">11</div>
+    <div class="do"><code>tofu destroy</code>, confirm with <code>yes</code></div>
+    <div class="see"><code>Destroy complete! Resources: 4 destroyed.</code><span class="also">The resource group stays.</span></div>
+  </div>
+  <aside class="notes">
+    Steps 9 and 10: a changed tag changes both resources in place, without
+    replacing them, for example owner from course-07 to course-07-test.
+    Step 10 only plans, nothing is applied. Step 11: destroy removes the
+    four resources of this code: the NSG, the route table and the two
+    helpers of the naming module. The resource group is only read by the
+    code and stays. Whoever is done early: run tofu state list before the
+    destroy and look at the addresses.
+    The lines follow the README, run on 3 December with OpenTofu 1.13.10
+    as participant 00.
+  </aside>
+</section>

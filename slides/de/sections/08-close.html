@@ -1,0 +1,254 @@
+<!--
+  Close (15:15 to 16:00). Slides:
+  opener, import as a demo, the runners, the plan and apply jobs, the state
+  in GitLab, a real project.
+
+  Slides 3 to 6 follow code/azure-infra-course/README.md and
+  code/course-setup/setup, read on 2026-12-03, and
+  code/opentofu-pipeline/templates/validate-plan-apply.yml (component
+  v1.0.0), read on 2026-12-06. No host names.
+  Slide 5 also carries the backend, and its notes the lock and tofu init
+  -migrate-state, since the state demo before lunch is shorter.
+  The notes end at 16:00.
+  Slide text and speaker notes in German.
+-->
+<section class="wcs-dark">
+  <h1>Der letzte Block behandelt Import, Runner, State und ein echtes Projekt.</h1>
+  <ol class="journey">
+    <li class="done"><div class="title">Übung 1</div><div class="text">Ablauf ohne Azure</div></li>
+    <li class="done"><div class="title">Übung 2</div><div class="text">Erste Ressourcen in Azure</div></li>
+    <li class="done"><div class="title">Übung 3</div><div class="text">Subnetz mit for_each</div></li>
+    <li class="done"><div class="title">Übung 4</div><div class="text">Echte Pläne lesen</div></li>
+    <li class="done"><div class="title">Übung 5</div><div class="text">Ein Modul, zweimal genutzt</div></li>
+    <li class="done"><div class="title">GitLab-Demo</div><div class="text">Änderung per Merge Request</div></li>
+  </ol>
+  <aside class="notes">
+    Der letzte Block, etwa 60 Minuten. Die meisten Umgebungen gibt es schon,
+    gebaut im Portal. Die Import-Demo zeigt, wie OpenTofu eine solche
+    Ressource übernimmt, ohne sie neu anzulegen. Danach, wie die Pipeline
+    läuft: die Runner in Azure, die Jobs für Plan und Apply und wo der State
+    liegt. Dann die Reihenfolge für ein eigenes Projekt, zum Schluss Fragen
+    und Feedback.
+  </aside>
+</section>
+
+<section>
+  <h1>Mit Import wird Vorhandenes übernommen.</h1>
+  <div class="rows cols-2">
+    <div>
+<pre><code>import {
+  to = azurerm_network_security_group.demo
+  id = "&lt;resource ID from Azure&gt;"
+}</code></pre>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title">Code als Entwurf</div>
+        <div class="text"><code>tofu plan -generate-config-out generated.tf</code>, danach überarbeiten.</div>
+      </div>
+      <div class="row">
+        <div class="title">Plan: 1 to import</div>
+        <div class="text">Nichts wird angelegt, geändert oder gelöscht.</div>
+      </div>
+      <div class="row">
+        <div class="title">Im Code, nicht auf der Konsole</div>
+        <div class="text">Der Block läuft durch Review und Pipeline.</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    Den Import zeige ich mit der Teilnehmernummer 00. Die Schritte stehen
+    in den Trainer-Notizen. Die ID hat die Form
+    /subscriptions/&lt;subscription-id&gt;/resourceGroups/rg-course-00/providers/Microsoft.Network/networkSecurityGroups/&lt;name&gt;
+    und steht im Portal unter den Eigenschaften der Ressource. Gibt es für
+    die Adresse noch keinen resource-Block, schreibt -generate-config-out
+    einen Entwurf in eine neue Datei. OpenTofu nennt das experimentell und
+    warnt entsprechend. Der Entwurf enthält jedes Attribut mit festem Wert,
+    nicht gesetzte als null. Er wird gekürzt, auf Variablen und Namen aus
+    dem Naming-Modul umgestellt und dann gegen den Plan geprüft. Ziel ist
+    ein Plan, der nur den Import zeigt. Erst der Apply schreibt die
+    Ressource in den State. Danach darf der import-Block im Code bleiben
+    oder entfernt werden. Frage in die Runde: „Welche vorhandenen
+    Ressourcen müssten Sie zuerst übernehmen, bevor Sie daneben neue
+    bauen?“
+  </aside>
+</section>
+
+<section class="figure-slide">
+  <h1>Zwei Runner führen die Jobs aus, jeder auf einer eigenen VM in Azure.</h1>
+  <div class="figure">
+    <img src="figures/runner-vm.svg" alt="GitLab enthält das Projekt azure-infra-course, einen Terraform-State pro Stack mit Sperre und die Jobs für beide Runner. In Azure hat jeder Runner eine eigene VM mit Docker: den Plan-Runner (nicht geschützt) und den Apply-Runner (geschützt). Beide holen ihre Jobs aus GitLab und lesen und schreiben dort den State. Jeder meldet sich mit einem eigenen Zertifikat als Service Principal an, Plan mit Reader und Apply mit Owner, auf den Ressourcengruppen rg-course-nn, eine pro Teilnehmer">
+  </div>
+  <aside class="notes">
+    Im Kurs hat jeder Runner eine eigene VM in Azure, und jeder Job läuft in
+    einem eigenen Docker-Container. Die Runner holen ihre Jobs per HTTPS
+    aus GitLab ab; GitLab baut keine Verbindung zu ihnen auf. Die Jobs
+    tragen den Tag protected-branch-false oder protected-branch-true, je
+    nachdem, ob der Branch geschützt ist. Der Plan-Runner nimmt den
+    ersten, er läuft also für jeden Merge Request. Der Apply-Runner ist
+    geschützt und nimmt nur Jobs aus dem geschützten Branch main. Jeder
+    Runner bindet sein eigenes Zertifikat schreibgeschützt ein und meldet
+    sich damit als eigener Service Principal an: Plan mit Reader, Apply mit
+    Owner, beide nur auf den Ressourcengruppen der Teilnehmenden. Owner
+    deshalb, damit eine Pipeline auch Rollenzuweisungen, Sperren und
+    Policies verwalten kann. GitLab selbst hält keine Azure-Zugangsdaten.
+    Jeder Job eines Merge Requests kann das Plan-Zertifikat lesen. Das ist
+    akzeptiert, weil diese Identität nur lesen darf. Die getrennten VMs
+    halten das Apply-Zertifikat von Merge-Request-Jobs fern. Später kann
+    eine Managed Identity das Zertifikat ersetzen. Einrichtung: README des
+    Kursprojekts, Abschnitte 3 und 4.
+  </aside>
+</section>
+
+<section>
+  <h1>Der Apply-Job wendet genau den gespeicherten Plan an.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title"><code>plan_terraform-00</code></div>
+        <div class="text">Plant mit Sperre und speichert die Plan-Datei.</div>
+      </div>
+<pre class="plan read"><code>cd terraform-00
+tofu init
+tofu plan -out=plan.tfplan</code></pre>
+      <p class="caption">Die Plan-Datei bleibt einen Tag als Job-Artefakt liegen.</p>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title"><code>apply_terraform-00</code></div>
+        <div class="text">Wird von Hand gestartet. Wendet diese Datei an, ohne yes.</div>
+      </div>
+<pre class="plan read"><code>cd terraform-00
+tofu init -lockfile=readonly
+tofu apply plan.tfplan</code></pre>
+      <p class="caption">Hat sich der State seit dem Plan geändert, lehnt OpenTofu ihn ab.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    Auf der Folie fehlt in der Plan-Zeile das Flag. Auf main führt der Job
+    tofu plan -lock=true -out=plan.tfplan aus, danach schreibt tofu show
+    plan.txt und plan.json. Die Skriptzeilen der beiden Jobs auf main
+    stammen aus dem Pipeline-Template (Komponente v1.0.0), für Stack 00,
+    gekürzt. plan_terraform-00 läuft auf main auf dem Apply-Runner und
+    nimmt die Sperre auf den State. Im Merge Request läuft derselbe Job auf
+    dem Plan-Runner mit -lock=false. Er speichert den Plan als plan.tfplan,
+    plan.txt und plan.json. Diese Dateien bleiben einen Tag als
+    Job-Artefakte liegen, sichtbar ab der Rolle Developer, weil die
+    Plan-Datei jeden Wert im Klartext enthält. show_terraform-00 gibt
+    plan.txt im Log aus, checkov_plan_terraform-00 prüft plan.json.
+    apply_terraform-00 wartet auf beide Jobs und wird von Hand gestartet,
+    nachdem die Zeile Plan: x to add im Log des Plan-Jobs gelesen wurde. Er
+    initialisiert mit der Lock-Datei aus dem Plan-Job und wendet genau
+    plan.tfplan an. Ein gespeicherter Plan braucht kein yes, und es wird
+    nicht neu geplant. Hat sich der State dazwischen geändert, lehnt
+    OpenTofu den gespeicherten Plan ab. Dann wird eine neue Pipeline auf
+    main gestartet, nie die alte noch einmal. Pro Stack läuft immer nur ein
+    Plan, ein Apply oder eine Freigabe der Sperre gleichzeitig.
+  </aside>
+</section>
+
+<section>
+  <h1>Jeder Stack hält seinen State in GitLab.</h1>
+<pre class="plan"><code>export TF_HTTP_ADDRESS="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/terraform-00"<span class="mark">1</span>
+export TF_HTTP_LOCK_ADDRESS="${TF_HTTP_ADDRESS}/lock"<span class="mark">2</span>
+export TF_HTTP_USERNAME=gitlab-ci-token TF_HTTP_PASSWORD="${CI_JOB_TOKEN}"<span class="mark">3</span></code></pre>
+  <div class="rows cols-4">
+    <div class="row">
+      <div class="title">Backend</div>
+      <div class="text">Im Code steht nur <code>backend "http" {}</code>.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">1</span>Adresse</div>
+      <div class="text">Ein State pro Stack, benannt wie sein Ordner.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">2</span>Sperre</div>
+      <div class="text">Nur ein Lauf gleichzeitig darf den State ändern.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">3</span>Token</div>
+      <div class="text">Hat die Rechte der Person, die die Pipeline startet.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    Das Backend legt fest, wo der State liegt. In den Übungen gab es keines,
+    der State war also die Datei terraform.tfstate im Ordner. Eine Datei
+    auf einem Laptop hat drei Probleme: Niemand sonst sieht sie, zwei
+    Personen können sie gleichzeitig ändern, und mit dem Laptop ist sie
+    weg. Der Code jedes Stacks im Kursprojekt enthält nur den leeren Block
+    backend "http" {}. Den Rest setzt die Pipeline pro Job, mit diesen
+    Zeilen aus dem Template. Adresse und Token landen nie in einer Datei.
+    1: die Adresse des States im GitLab-Projekt, ein State pro Stack,
+    benannt wie sein Ordner, hier terraform-00. Mit dem Input state_name
+    des Templates lässt sich ein anderer Name setzen. 2: die Adresse der
+    Sperre. Plan auf main und Apply nehmen die Sperre, der Merge Request
+    plant mit -lock=false und schreibt nichts. Ein zweiter Lauf, der die
+    Sperre belegt vorfindet, bricht mit „Error acquiring the state lock“ ab
+    und nennt, wer sie hält. In der Pipeline kommt das kaum vor, weil
+    resource_group pro Stack nur einen Plan oder Apply laufen lässt und den
+    nächsten warten lässt. 3: Benutzername und Passwort sind das Job-Token,
+    und das hat die Rechte der Person, die die Pipeline startet. Im Projekt
+    liegen die States unter Operate &gt; Terraform states, mit ihren
+    Versionen. Dort gibt ein Maintainer eine hängende Sperre frei, oder mit
+    dem manuellen Job force_release_lock_terraform-00 in der Pipeline auf
+    main, nach einer Sicherheitsabfrage. Ein Projekt, das mit einem lokalen
+    State beginnt, kopiert ihn einmal mit tofu init -migrate-state nach
+    GitLab. GitLab speichert den State verschlüsselt, aber wer ihn dort
+    lesen darf, liest jeden Wert im Klartext, wie in der Demo vor dem
+    Mittagessen gezeigt.
+  </aside>
+</section>
+
+<section class="wcs-dark">
+  <h1>Ein echtes Projekt hat vier Schritte.</h1>
+  <div class="rows cols-2 code-left">
+    <div>
+<pre class="plan read"><code>README.md<span class="mark">1</span>
+.gitlab-ci.yml<span class="mark">4</span>
+.tflint.hcl
+.checkov.yaml
+modules/
+terraform-00/<span class="mark">3</span>
+  main.tf, providers.tf,
+  variables.tf, outputs.tf,
+  versions.tf
+terraform-01/ ...<span class="mark">2</span></code></pre>
+      <p class="caption">Das Kursprojekt.</p>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title"><span class="mark">1</span>Grundlagen</div>
+        <div class="text">GitLab-Einstellungen, Runner-Host und Identitäten wie in der README.</div>
+      </div>
+      <div class="row">
+        <div class="title"><span class="mark">2</span>Namen und Struktur</div>
+        <div class="text">Eine Namenskonvention, und welcher Stack welchen Bereich abdeckt.</div>
+      </div>
+      <div class="row">
+        <div class="title"><span class="mark">3</span>Erster Stack</div>
+        <div class="text">Klein und gut verstanden, etwa das zentrale Netz.</div>
+      </div>
+      <div class="row">
+        <div class="title"><span class="mark">4</span>Arbeitsweise</div>
+        <div class="text">Jede Änderung läuft über einen Merge Request und diese Pipeline.</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    Links der Aufbau des Kursprojekts aus der GitLab-Demo, der
+    Ausgangspunkt für ein eigenes Projekt. Die README beschreibt die
+    GitLab-Einstellungen, den Runner-Host und die Identitäten.
+    .gitlab-ci.yml enthält den Workflow, die fünf Stages und pro Stack
+    einen include des Pipeline-Templates. .tflint.hcl und .checkov.yaml
+    sind die Regeln für alle Stacks, modules/ enthält gemeinsame Module,
+    und jeder Ordner terraform-&lt;nn&gt; hat eigenen Code und einen eigenen
+    State. Die Reihenfolge für den Start, allgemein: Grundlagen, also das
+    Template im eigenen GitLab, der Runner-Host, die beiden Identitäten und
+    die GitLab-Einstellungen aus der README. Dann Namen und die Aufteilung
+    der Subscriptions, weil sich Namen und Gruppen später nur durch
+    Ersetzen von Ressourcen ändern lassen. Der erste Stack sollte klein
+    sein und einen gut lesbaren Plan haben. Danach Fragen und Feedback bis
+    16:00 Uhr. Zum Schluss erinnern: Alle Kursressourcen und Konten werden
+    nach dem Kurs gelöscht.
+  </aside>
+</section>

@@ -1,0 +1,248 @@
+<!--
+  Close (15:15 to 16:00). Slides:
+  opener, import as a demo, the runners, the plan and apply jobs, the state
+  in GitLab, a real project.
+
+  Slides 3 to 6 follow code/azure-infra-course/README.md and
+  code/course-setup/setup, read on 2026-12-03, and
+  code/opentofu-pipeline/templates/validate-plan-apply.yml (component
+  v1.0.0), read on 2026-12-06. No host names.
+  Slide 5 also carries the backend, and its notes the lock and tofu init
+  -migrate-state, since the state demo before lunch is shorter.
+  The notes end at 16:00.
+  Slide text and speaker notes in English.
+-->
+<section class="wcs-dark">
+  <h1>The last block covers import, runners, state and a real project.</h1>
+  <ol class="journey">
+    <li class="done"><div class="title">Exercise 1</div><div class="text">Run the workflow without Azure</div></li>
+    <li class="done"><div class="title">Exercise 2</div><div class="text">Create first resources in Azure</div></li>
+    <li class="done"><div class="title">Exercise 3</div><div class="text">Add a subnet with for_each</div></li>
+    <li class="done"><div class="title">Exercise 4</div><div class="text">Read real plans</div></li>
+    <li class="done"><div class="title">Exercise 5</div><div class="text">Use one module twice</div></li>
+    <li class="done"><div class="title">GitLab demo</div><div class="text">Change code through a merge request</div></li>
+  </ol>
+  <aside class="notes">
+    The last block, about 60 minutes. Most environments already exist and
+    were built in the portal. The import demo shows how OpenTofu takes over
+    such a resource without creating it again. Then how the pipeline runs:
+    the runners in Azure, the plan and apply jobs, and where the state is
+    kept. Then the order for an own project, and questions and feedback.
+  </aside>
+</section>
+
+<section>
+  <h1>Import takes over what already exists.</h1>
+  <div class="rows cols-2">
+    <div>
+<pre><code>import {
+  to = azurerm_network_security_group.demo
+  id = "&lt;resource ID from Azure&gt;"
+}</code></pre>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title">Code as a draft</div>
+        <div class="text"><code>tofu plan -generate-config-out generated.tf</code>, then rework it.</div>
+      </div>
+      <div class="row">
+        <div class="title">Plan: 1 to import</div>
+        <div class="text">Nothing is created, changed or deleted.</div>
+      </div>
+      <div class="row">
+        <div class="title">In the code, not on the console</div>
+        <div class="text">The block goes through review and pipeline.</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    I show the import with participant number 00. The steps are in the
+    trainer notes. The ID has the form
+    /subscriptions/&lt;subscription-id&gt;/resourceGroups/rg-course-00/providers/Microsoft.Network/networkSecurityGroups/&lt;name&gt;
+    and is shown in the portal under the properties of the resource. If
+    there is no resource block for the address yet, -generate-config-out
+    writes a draft into a new file. OpenTofu calls this experimental and
+    warns accordingly. The draft contains every attribute with a fixed
+    value, unset ones as null. It is shortened, switched to variables and
+    names from the naming module, and then checked against the plan. The
+    goal is a plan that shows only the import. Only apply writes the
+    resource into the state. Afterwards the import block may stay in the
+    code or be removed. Question to the group: "Which existing resources
+    would you have to take over first, before you build new ones next to
+    them?"
+  </aside>
+</section>
+
+<section class="figure-slide">
+  <h1>Two runners, each on its own VM in Azure, run the jobs.</h1>
+  <div class="figure">
+    <img src="figures/runner-vm.svg" alt="GitLab holds the project azure-infra-course, one Terraform state per stack with lock, and the jobs for both runners. In Azure, each runner has its own VM with Docker: the plan runner (not protected) and the apply runner (protected). Both fetch their jobs from GitLab and read and write the state there. Each signs in with its own certificate as a service principal, plan with Reader and apply with Owner, on the resource groups rg-course-nn, one per participant">
+  </div>
+  <aside class="notes">
+    In the course each runner has its own VM in Azure, and each job runs in
+    its own Docker container. The runners fetch their jobs from GitLab over
+    HTTPS. GitLab does not connect to them. Jobs carry the tag
+    protected-branch-false or protected-branch-true, taken from whether the
+    branch is protected. The plan runner takes the first, so it runs for
+    every merge request. The apply runner is protected and takes only jobs
+    from the protected branch main. Each runner mounts its own certificate
+    read-only and signs in with it as its own service principal: plan with
+    Reader, apply with Owner, both only on the participant resource groups.
+    Owner, so that a pipeline can also manage role assignments, locks and
+    policies. GitLab itself holds no Azure credentials. Every merge request
+    job can read the plan certificate. That is accepted because the
+    identity can only read. Separate VMs keep the apply certificate away
+    from merge request jobs. A managed identity can replace the certificate
+    later. Setup steps: README of the course project, sections 3 and 4.
+  </aside>
+</section>
+
+<section>
+  <h1>The apply job runs exactly the saved plan.</h1>
+  <div class="rows cols-2">
+    <div>
+      <div class="row">
+        <div class="title"><code>plan_terraform-00</code></div>
+        <div class="text">Plans with the lock and saves the plan file.</div>
+      </div>
+<pre class="plan read"><code>cd terraform-00
+tofu init
+tofu plan -out=plan.tfplan</code></pre>
+      <p class="caption">The plan file stays one day as a job artifact.</p>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title"><code>apply_terraform-00</code></div>
+        <div class="text">Started by hand. Applies that file, no yes needed.</div>
+      </div>
+<pre class="plan read"><code>cd terraform-00
+tofu init -lockfile=readonly
+tofu apply plan.tfplan</code></pre>
+      <p class="caption">If the state changed since the plan, OpenTofu rejects it.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    The slide shows the plan line without its flag. On main the job runs
+    tofu plan -lock=true -out=plan.tfplan, then tofu show writes plan.txt
+    and plan.json.
+    The script lines of the two jobs on main, from the pipeline template
+    (component v1.0.0), for stack 00, shortened. plan_terraform-00 runs on the
+    apply runner on main and takes the state lock. In the merge request the
+    same job runs on the plan runner with -lock=false. It saves the plan as
+    plan.tfplan, plan.txt and plan.json. They stay one day as job
+    artifacts, visible to Developers and above, because the plan file holds
+    every value in plain text. show_terraform-00 prints plan.txt in its log,
+    checkov_plan_terraform-00 scans plan.json. apply_terraform-00 waits for both
+    jobs and is started by hand, after reading the line Plan: x to add in
+    the log of the plan job. It initialises with the lock file from the
+    plan job and applies exactly plan.tfplan. A saved plan needs no yes,
+    and nothing is planned again. If the state changed in between, OpenTofu
+    rejects the saved plan. Then a new pipeline on main is started, never
+    the old one again. Only one plan, apply or lock release per stack runs
+    at a time.
+  </aside>
+</section>
+
+<section>
+  <h1>Each stack keeps its state in GitLab.</h1>
+<pre class="plan"><code>export TF_HTTP_ADDRESS="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/terraform-00"<span class="mark">1</span>
+export TF_HTTP_LOCK_ADDRESS="${TF_HTTP_ADDRESS}/lock"<span class="mark">2</span>
+export TF_HTTP_USERNAME=gitlab-ci-token TF_HTTP_PASSWORD="${CI_JOB_TOKEN}"<span class="mark">3</span></code></pre>
+  <div class="rows cols-4">
+    <div class="row">
+      <div class="title">Backend</div>
+      <div class="text">The code has only <code>backend "http" {}</code>.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">1</span>Address</div>
+      <div class="text">One state per stack, named like its folder.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">2</span>Lock</div>
+      <div class="text">One run at a time may change the state.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">3</span>Token</div>
+      <div class="text">Has the rights of whoever starts the pipeline.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    The backend decides where the state lives. In the exercises there was
+    none, so the state was the file terraform.tfstate in the folder. A file
+    on a laptop has three problems: nobody else sees it, two people can
+    change it at the same time, and it is lost with the laptop. The code of
+    every stack in the course project has only the empty block backend
+    "http" {}. The pipeline sets the rest per job, from these lines of the
+    template. Address and token never go into a file. 1: the address of the
+    state in the GitLab project, one state per stack, named like its
+    folder, here terraform-00. The input state_name of the template can
+    set another name.
+    2: the lock address. The plan on main and the apply take the lock, the
+    merge request plans with -lock=false and writes nothing. A second run
+    that finds the lock held stops with "Error acquiring the state lock"
+    and names who holds it. In the pipeline this hardly happens, because
+    resource_group lets only one plan or apply per stack run and makes the
+    next one wait. 3: user name and password are the job token, which has
+    the rights of the person who starts the pipeline. In the project the
+    states are under Operate &gt; Terraform states, with their versions. A
+    Maintainer releases a stuck lock there, or with the manual job
+    force_release_lock_terraform-00 in the pipeline on main, after a
+    confirmation question. A project that starts with a
+    local state copies it to GitLab once with tofu init -migrate-state.
+    GitLab stores the state encrypted, but whoever can read it there reads
+    every value in plain text, as shown in the demo before lunch.
+  </aside>
+</section>
+
+<section class="wcs-dark">
+  <h1>A real project starts with four steps.</h1>
+  <div class="rows cols-2 code-left">
+    <div>
+<pre class="plan read"><code>README.md<span class="mark">1</span>
+.gitlab-ci.yml<span class="mark">4</span>
+.tflint.hcl
+.checkov.yaml
+modules/
+terraform-00/<span class="mark">3</span>
+  main.tf, providers.tf,
+  variables.tf, outputs.tf,
+  versions.tf
+terraform-01/ ...<span class="mark">2</span></code></pre>
+      <p class="caption">The course project.</p>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title"><span class="mark">1</span>Foundations</div>
+        <div class="text">GitLab settings, runner host and identities, as in the README.</div>
+      </div>
+      <div class="row">
+        <div class="title"><span class="mark">2</span>Names and structure</div>
+        <div class="text">One naming convention, and which stack covers which area.</div>
+      </div>
+      <div class="row">
+        <div class="title"><span class="mark">3</span>First stack</div>
+        <div class="text">Small and well understood, such as the central network.</div>
+      </div>
+      <div class="row">
+        <div class="title"><span class="mark">4</span>Way of working</div>
+        <div class="text">Every change runs through a merge request and this pipeline.</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    On the left the layout of the course project from the GitLab demo, the
+    starting point for an own project. The README describes the GitLab
+    settings, the runner host and the identities. .gitlab-ci.yml holds the
+    workflow, the five stages and one include of the pipeline template per
+    stack. .tflint.hcl and .checkov.yaml are the
+    rules for all stacks, modules/ holds shared modules, and each folder
+    terraform-&lt;nn&gt; has its own code and its own state.
+    General order for the start. Foundations: the template in your own
+    GitLab, the runner host, the two identities and the GitLab settings
+    from the README. Then names and the split of subscriptions, because
+    names and groups can later only be changed by replacing resources. The
+    first stack should be small and its plan easy to read. Then questions
+    and feedback until 16:00. Remind everyone: all course resources and
+    accounts are deleted after the course.
+  </aside>
+</section>

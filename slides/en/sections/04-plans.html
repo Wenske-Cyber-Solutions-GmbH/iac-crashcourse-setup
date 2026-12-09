@@ -1,0 +1,240 @@
+<!--
+  Block 3, second part (11:45 to 12:00): Exercise 4 "Read
+  real plans". Five real plans from the test run of 2026-12-02 (participant 00),
+  _review/screenshots/t4 to t8: subscription IDs were replaced in the
+  captures, resource IDs are shortened here, long bodies are cut. No line
+  is invented. Lines are only left out. The exercise folder is
+  basics/04-reading-plans in the course-labs repo.
+  Slide text and speaker notes in English.
+-->
+<section>
+  <h1>Four places in a plan need a look.</h1>
+<pre class="plan"><code>  # azurerm_network_security_group.lab1 must be replaced
+-/+ resource "azurerm_network_security_group" "lab1" {<span class="mark">2</span>
+      ~ name                = "nsg-lab1-00" -> "nsg-lab1x-00" # forces replacement<span class="mark">3</span>
+    }
+
+Plan: 2 to add, 0 to change, 2 to destroy.<span class="mark">1</span></code></pre>
+<pre class="plan"><code>  # azurerm_virtual_network.this has moved to module.spoke["nonprod"].azurerm_virtual_network.this<span class="mark">4</span></code></pre>
+  <div class="rows cols-4">
+    <div class="row">
+      <div class="title"><span class="mark">1</span>The last line</div>
+      <div class="text">Do the numbers fit?</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">2</span><code>-/+</code> and <code>-</code></div>
+      <div class="text">What disappears?</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">3</span>The cause</div>
+      <div class="text">Forces replacement.</div>
+    </div>
+    <div class="row">
+      <div class="title"><span class="mark">4</span><code>has moved</code></div>
+      <div class="text">Changes only the state.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    The reading guide for Exercise 4, before the first plan. The numbers
+    in the excerpts point at the four places. The excerpts come from plan
+    3 and plan 5 of the exercise. These four checks take less than a
+    minute and catch most surprises.
+    First the last line: the numbers should match the change you made. A
+    tag change that shows 2 to destroy is a warning. Then every -/+ and -:
+    what disappears, and what refers to it. (known after apply) marks a
+    value that only Azure sets, such as the ID of a new object. Then the attribute marked with
+    "forces replacement". Often a different value avoids the replacement.
+    Last, has moved: it comes from a moved block in the code, with the old
+    address under from and the new one under to. A move changes only the state, and the plan of a pure
+    move ends with 0 to destroy. The same checks apply to the plan in a
+    merge request, as in the GitLab demo.
+  </aside>
+</section>
+
+<section data-exercise="4">
+  <h1>Plan 1 of 5: a new folder.</h1>
+  <div class="rows cols-2 code-left">
+    <div>
+<pre class="plan read"><code>  # azurerm_network_security_group.lab1 will be created
+  + resource "azurerm_network_security_group" "lab1" {
+      + location            = "swedencentral"
+      + name                = "nsg-lab1-00"
+      + resource_group_name = "rg-course-00"
+    }
+
+  # azurerm_route_table.lab1 will be created
+  # module.naming.random_string.first_letter will be created
+  # module.naming.random_string.main will be created
+
+Plan: 4 to add, 0 to change, 0 to destroy.</code></pre>
+    </div>
+    <div>
+      <div class="row">
+        <div class="title">Exercise 4</div>
+        <div class="text">Read real plans: five, in pairs. No Azure, no commands.</div>
+      </div>
+      <div class="row">
+        <div class="title">Two questions</div>
+        <div class="text">What happens in Azure? Approve or not?</div>
+      </div>
+      <div class="row">
+        <div class="title">Folder</div>
+        <div class="text"><code>basics/04-reading-plans</code>, one file per plan.</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    The plans come from the test run of 2 December. Only the first
+    resource body is shown.
+    Exercise 4 takes about 15 minutes and needs no Azure. The five plans
+    come from the test run on 2 December, with the test participant 00.
+    IDs are replaced or shortened, long parts are cut. Each pair reads a
+    plan, about three minutes each, says what would happen in Azure, and
+    decides whether to approve it. After the five plans the group compares
+    the answers. The answers are also in the folder, in
+    solution/answers.md. The drift plan is not among the five: the
+    trainer shows it in the demo before lunch.
+    Plan 1 is capture t4, the first plan of the test run.
+    Expected answer: four objects are created. Two of them are in Azure,
+    the NSG and the route table. The other two are random_string helpers
+    of the naming module and exist only in the state. Nothing is changed
+    or deleted. Approve, if the folder is new and the names are right.
+  </aside>
+</section>
+
+<section>
+  <h1>Plan 2 of 5: a tag value changed.</h1>
+<pre class="plan read"><code>  # azurerm_network_security_group.lab1 will be updated in-place
+  ~ resource "azurerm_network_security_group" "lab1" {
+        name                = "nsg-lab1-00"
+      ~ tags                = {
+          ~ "course"      = "iac-crash-course" -> "iac-crash-course-test"
+            "managed_by"  = "opentofu"
+            "participant" = "00"
+        }
+        # (3 unchanged attributes hidden)
+    }
+
+  # azurerm_route_table.lab1 will be updated in-place
+
+Plan: 0 to add, 2 to change, 0 to destroy.</code></pre>
+  <aside class="notes">
+    From the test run, shortened: the ID line is left out.
+    Capture t5. Expected answer: the tag course changes on both resources,
+    the NSG and the route table. Both stay in place, with the same IDs.
+    Nothing is created or deleted. Approve, if the new value is intended.
+    Point out the tilde in front of the resource and in front of the
+    changed line, and the arrow from the old to the new value.
+  </aside>
+</section>
+
+<section>
+  <h1>Plan 3 of 5: the name suffix changed.</h1>
+<pre class="plan read"><code>  # azurerm_network_security_group.lab1 must be replaced
+-/+ resource "azurerm_network_security_group" "lab1" {
+      ~ id                  = ".../networkSecurityGroups/nsg-lab1-00" -> (known after apply)
+      ~ name                = "nsg-lab1-00" -> "nsg-lab1x-00" # forces replacement
+      ~ security_rule       = [] -> (known after apply)
+        # (2 unchanged attributes hidden)
+    }
+
+  # azurerm_route_table.lab1 must be replaced
+
+Plan: 2 to add, 0 to change, 2 to destroy.</code></pre>
+  <aside class="notes">
+    From the test run, shortened: the tags are left out.
+    Capture t6. Expected answer: both resources are deleted and created
+    again, because their names change. The line "forces replacement" names
+    the cause. New IDs follow, and everything that refers to the old IDs
+    loses its connection, for example a subnet linked to the NSG. Stop and
+    check. Approve only if the new name is intended and nothing
+    depends on the resources. In the test run this plan was not applied.
+  </aside>
+</section>
+
+<section>
+  <h1>Plan 4 of 5: someone cleans up.</h1>
+<pre class="plan read"><code>Plan: 0 to add, 0 to change, 4 to destroy.
+
+Changes to Outputs:
+  - nsg_id         = ".../networkSecurityGroups/nsg-lab1-00" -> null
+  - route_table_id = ".../routeTables/route-lab1-00" -> null
+
+Do you really want to destroy all resources?
+  OpenTofu will destroy all your managed infrastructure, as shown above.
+  There is no undo. Only 'yes' will be accepted to confirm.
+
+  Enter a value:</code></pre>
+  <aside class="notes">
+    From the test run, shortened: the resource lines above are left out.
+    Capture t7, the end of tofu destroy. Expected answer: all four objects
+    of this code are deleted, the NSG, the route table and the two helpers.
+    The outputs disappear with them. The resource group stays, because the
+    code only reads it. Stop and check. Approve only if nobody uses the
+    resources any more. Point out the sentence "There is no undo" and that
+    only the word yes counts.
+  </aside>
+</section>
+
+<section>
+  <h1>Plan 5 of 5: code moved, prod added.</h1>
+<pre class="plan read"><code>  # azurerm_subnet.this["app"] has moved to module.spoke["nonprod"].azurerm_subnet.this["app"]
+  # azurerm_subnet.this["data"] has moved to module.spoke["nonprod"].azurerm_subnet.this["data"]
+  # azurerm_virtual_network.this has moved to module.spoke["nonprod"].azurerm_virtual_network.this
+
+  # module.spoke["prod"].azurerm_subnet.this["app"] will be created
+  # module.spoke["prod"].azurerm_subnet.this["data"] will be created
+  # module.spoke["prod"].azurerm_virtual_network.this will be created
+  + resource "azurerm_virtual_network" "this" {
+      + name                           = "vnet-spoke-prod-00"
+    }
+
+Plan: 9 to add, 0 to change, 0 to destroy.</code></pre>
+  <p class="caption">Shortened: 6 of 18 resource lines are shown.</p>
+  <aside class="notes">
+    Capture t8 from the test run of 2 December. Expected
+    answer: nine objects move into the module, among them the VNet and the
+    subnets of nonprod. "has moved" changes only the address in the state.
+    Nothing in Azure is touched. Nine new objects are created for prod:
+    seven in Azure and two helpers. Nothing is deleted. Approve, if prod is
+    intended. Without the moved blocks the same plan would delete nonprod
+    and create it again. A moved block names the old address under from
+    and the new one under to, here for the VNet from =
+    azurerm_virtual_network.this and to =
+    module.spoke["nonprod"].azurerm_virtual_network.this. A rename inside
+    the same folder works the same way. In the test run, renaming the VNet
+    from spoke to this with a moved block planned 0 to add, 0 to change, 0
+    to destroy (capture t3). Leave the moved blocks in the code. They help
+    every other state that still has the old address.
+  </aside>
+</section>
+
+<section>
+  <h1>Two of the five plans delete something.</h1>
+  <div class="steps verdicts">
+    <div class="head">Plan</div><div class="head">What happens</div><div class="head">Decision</div>
+    <div class="n">1</div>
+    <div class="do">Creates the NSG, the route table and two helpers.</div>
+    <div class="see"><span class="say">Approve, if the folder is new.</span></div>
+    <div class="n">2</div>
+    <div class="do">Changes one tag on both. Nothing is replaced.</div>
+    <div class="see"><span class="say">Approve.</span></div>
+    <div class="n">3</div>
+    <div class="do">Replaces both, because the name changes. New IDs.</div>
+    <div class="see"><span class="status accent">Stop and check</span></div>
+    <div class="n">4</div>
+    <div class="do">Deletes all four. The resource group stays.</div>
+    <div class="see"><span class="status accent">Stop and check</span></div>
+    <div class="n">5</div>
+    <div class="do">Moves nine entries, creates nine for prod.</div>
+    <div class="see"><span class="say">Approve, if prod is intended.</span></div>
+  </div>
+  <aside class="notes">
+    The answers, one line per plan. Plans 3 and 4 delete resources in
+    Azure. Plan 3 says it with -/+ and "must be replaced", plan 4 with "to
+    destroy" and the question before the destroy. Plan 5 looks big, but it
+    deletes nothing: has moved only changes the address in the state.
+    Ask the pairs where they decided differently and why.
+  </aside>
+</section>
+

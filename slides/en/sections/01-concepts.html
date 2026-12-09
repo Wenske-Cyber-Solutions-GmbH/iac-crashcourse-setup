@@ -1,0 +1,160 @@
+<!--
+  Block 1 (09:00 to 10:05): code,
+  state and plan, then Exercise 1 (01-workflow.html).
+  Every term Exercise 1 needs is defined on a slide before it, next to the
+  line of code or output it names: resource, state, plan, output and the
+  six commands. The output lines are the checked lines of Exercise 1
+  (OpenTofu 1.13, captures _review/screenshots/ex1-*.txt). fmt and validate
+  were run on 2026-12-03. The figure is figures/iac-loop.svg.
+  Slide text and speaker notes in English.
+-->
+<section class="figure-slide">
+  <h1>tofu plan compares code, state and Azure before anything changes.</h1>
+  <div class="figure">
+    <img src="figures/iac-loop.svg" alt="tofu plan reads the code (the blueprint, the *.tf files), the state (the inventory list, terraform.tfstate) and the resources in Azure (the building site), and shows what would change. tofu apply waits for yes, changes Azure (rg-course-nn with the NSG and the route table from Exercise 2) and writes the state">
+  </div>
+  <aside class="notes">
+    The comparison carries through the whole day. Take a minute for it.
+    The code is the blueprint: it says what should exist. The state is the
+    inventory list: OpenTofu's own record of which block in the code
+    belongs to which object in Azure. Azure is the building site: what
+    really exists, including anything someone changed by hand. tofu plan
+    is the walk across the site with blueprint and list in hand. It reads
+    all three, and the result is a list of work: build, change, tear down.
+    Nothing is touched yet. tofu apply asks for yes, does exactly that work
+    and then updates the inventory list. The picture shows the resources of
+    Exercise 2. Exercise 1 has no Azure part, and its resource lives only in the
+    state. The day comes back to the picture: someone builds on the site by
+    hand (drift, in the demo before lunch), one blueprint for several
+    buildings (the module in Exercise 5), only the site crew may build (the
+    pipeline in the GitLab demo). OpenTofu does not look after buildings that are
+    not on its list. Taking those over is import, at the end of the day.
+    Question to the group: "What happens if the inventory list gets lost?"
+  </aside>
+</section>
+
+<section>
+  <h1>Four terms come up all day.</h1>
+  <div class="rows defs">
+    <div class="row">
+      <div><div class="title">Resource</div><div class="text">One object that OpenTofu manages.</div></div>
+      <div class="snip"><code>resource "terraform_data" "greeting" {</code></div>
+    </div>
+    <div class="row">
+      <div><div class="title">State</div><div class="text"><code>terraform.tfstate</code>, the inventory list. A JSON file.</div></div>
+      <div class="snip"><code>$ tofu state list
+terraform_data.greeting</code></div>
+    </div>
+    <div class="row">
+      <div><div class="title">Plan</div><div class="text">Shows what would change. Changes nothing.</div></div>
+      <div class="snip"><code>Plan: 1 to add, 0 to change, 0 to destroy.</code></div>
+    </div>
+    <div class="row">
+      <div><div class="title">Output</div><div class="text">A value shown after apply.</div></div>
+      <div class="snip"><code>greeting = "Hello from exercise 1"</code></div>
+    </div>
+  </div>
+  <aside class="notes">
+    These four terms are enough for Exercise 1. Each one stands next to the
+    line where it shows up in the exercise. A resource is one object that
+    OpenTofu creates and manages. In the code it has a type and a name,
+    here terraform_data and greeting. Together they form its address,
+    terraform_data.greeting, and under this address the resource goes on
+    the inventory list. The state is that inventory list. Without further
+    settings it is the file terraform.tfstate in the folder where OpenTofu
+    runs. It is a JSON file: step 7 of Exercise 1 opens it and finds the
+    stored text. Nobody edits it by hand. The command tofu state list
+    prints the addresses in it. The plan is the list
+    of work that OpenTofu computes from code and state. It changes nothing.
+    An output is a value that OpenTofu prints after apply, here the stored
+    text. terraform_data is built into OpenTofu and exists only in the
+    state, which is why Exercise 1 needs no Azure.
+    Source of the lines: the plan and output lines come from the Exercise 1
+    run on 2 December (OpenTofu 1.13). The state list line is the address
+    from the same run. The command itself was not captured.
+  </aside>
+</section>
+
+<section>
+  <h1>Only apply and destroy change resources.</h1>
+  <div class="steps cmds">
+    <div class="head">Command</div><div class="head">What it does</div><div class="head">Last line it prints</div>
+    <div class="do"><code>tofu init</code></div>
+    <div>Downloads providers and modules.</div>
+    <div class="see"><code>OpenTofu has been successfully initialized!</code></div>
+    <div class="do"><code>tofu fmt</code></div>
+    <div>Aligns the code, lists files.</div>
+    <div class="see"><code>main.tf</code><span class="also">Only if it had to align the file.</span></div>
+    <div class="do"><code>tofu validate</code></div>
+    <div>Checks the code, not the values.</div>
+    <div class="see"><code>Success! The configuration is valid.</code></div>
+    <div class="do"><code>tofu plan</code></div>
+    <div>Shows what would change.</div>
+    <div class="see"><code>Plan: 1 to add, 0 to change, 0 to destroy.</code></div>
+    <div class="do"><code>tofu apply</code></div>
+    <div>Shows the plan, asks for yes.</div>
+    <div class="see"><code>Apply complete! Resources: 1 added, 0 changed, 0 destroyed.</code></div>
+    <div class="do"><code>tofu destroy</code></div>
+    <div>Deletes what this code manages.</div>
+    <div class="see"><code>Destroy complete! Resources: 1 destroyed.</code></div>
+  </div>
+  <aside class="notes">
+    init runs once per folder and again after every change to providers or
+    modules. In a folder with Azure code it downloads the provider and
+    writes the lock file .terraform.lock.hcl with the exact provider
+    version. plan is always safe and may run as often as needed. apply
+    computes the plan again, shows it and asks for yes. Only typing yes
+    counts as confirmation. destroy only affects resources that are in the
+    state of this code. The resource group and the resources of other
+    people stay untouched. fmt rewrites the .tf files in the standard
+    layout and prints the name of each file it changed. On aligned code it
+    prints nothing. validate checks syntax, types and references without
+    reading the state or asking Azure, so it also catches a typo in a
+    resource name. It does not see wrong values or missing rights in
+    Azure: those show up at the plan or the apply. Both change no resources, and both run as the first jobs
+    of the pipeline in the GitLab demo (fmt_terraform-00, validate_terraform-00). The right
+    column has the last line each command prints in Exercise 1. The fmt and
+    validate lines were checked on 3 December with OpenTofu 1.13.11, fmt
+    after breaking the alignment of one line on purpose.
+    Question to the group: "Which of the six commands is the most
+    dangerous in a shared environment?"
+  </aside>
+</section>
+
+<section>
+  <h1>Each resource in a plan has a symbol that says what will happen to it.</h1>
+  <div class="rows cols-2">
+    <div class="row">
+      <div class="title"><code>+</code>&nbsp; create</div>
+      <div class="text">The resource is created.</div>
+      <div class="snip"><code># terraform_data.greeting will be created</code></div>
+    </div>
+    <div class="row">
+      <div class="title"><code>~</code>&nbsp; update</div>
+      <div class="text">It stays in place and is changed.</div>
+      <div class="snip"><code># terraform_data.greeting will be updated in-place</code></div>
+    </div>
+    <div class="row">
+      <div class="title"><code>-/+</code>&nbsp; replace <span class="status accent">Stop and check</span></div>
+      <div class="text">Deleted first, then created again, with a new ID.</div>
+      <div class="snip"><code># terraform_data.greeting must be replaced</code></div>
+    </div>
+    <div class="row">
+      <div class="title"><code>-</code>&nbsp; delete <span class="status accent">Stop and check</span></div>
+      <div class="text">The resource is removed.</div>
+      <div class="snip"><code># terraform_data.greeting will be destroyed</code></div>
+    </div>
+  </div>
+  <aside class="notes">
+    In the plan each resource has a symbol in front of it and a line that
+    says the same in words. The four lines on the slide are the ones
+    Exercise 1 prints for its one resource. At the end there is a total:
+    "Plan: x to add, y to change, z to destroy." A replacement counts
+    twice, once under add and once under destroy. For -/+ and -: stop and
+    look at what disappears and why. A replaced VNet, for example, means
+    new IDs and an interruption for everything running in it. Rarely there
+    is +/-: then OpenTofu creates the new one first and deletes the old one
+    afterwards (lifecycle create_before_destroy). Question to the group:
+    "Which resources in your environment must never be replaced?"
+  </aside>
+</section>
